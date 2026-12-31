@@ -528,7 +528,7 @@ buttonSettingsImportTransactions.addEventListener("click", async () => {
 				let parts = line.split(",").map(part => part.trim());
 
 				try {
-					if(!["earned", "spent"].includes(parts[1]) || !validDate(parts[2]) || !/^[A-Za-z0-9_-]{1,64}$/.test(parts[3]) || !validNumber(parts[4])) {
+					if(!["earned", "spent"].includes(parts[1]) || (!empty(parts[2]) && !validDate(parts[2])) || !/^[A-Za-z0-9_-]{1,64}$/.test(parts[3]) || !validNumber(parts[4])) {
 						throw new Error("Invalid transaction data.");
 					}
 
