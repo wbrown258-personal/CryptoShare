@@ -45,7 +45,7 @@ export default class CryptoFN {
 	static async encryptRSA(plaintext, publicKey) {
 		let key = forge.pki.publicKeyFromPem(publicKey);
 		let seed = forge.util.hexToBytes(await Aes.randomKey(forge.md.sha1.create().digestLength));
-		return forge.util.encode64(key.encrypt(plaintext, "RSA-OAEP", { seed:seed }));
+		return forge.util.encode64(key.encrypt(forge.util.encodeUtf8(plaintext), "RSA-OAEP", { seed:seed }));
 	}
 
 	/**
