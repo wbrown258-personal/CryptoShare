@@ -232,7 +232,14 @@ export default class Utils {
 
 					if(valid) {
 						let token = await this.generateToken();
-						await this.db?.asyncDBRun("INSERT INTO Login (userID, loginToken, loginDate) VALUES (?, ?, DATETIME('now'))", [row.userID, token]);
+
+						try {
+							await this.db?.asyncDBRun("INSERT INTO Login (userID, loginToken, loginDate) VALUES (?, ?, DATETIME('now'))", [row.userID, token]);
+						} catch(error) {
+							console.log(error);
+							reject();
+							return;
+						}
 
 						try {
 							await this.db?.asyncDBGet("SELECT * FROM Budget WHERE userID = ?", [row.userID]);
