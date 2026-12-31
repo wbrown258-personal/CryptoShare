@@ -156,6 +156,26 @@ export default class Requests {
 		return request("POST", this.urlAPI.replace("graphql", "verifyToken"), body, null);
 	}
 
+	async updateUser(token, userID, password, key, previousKey) {
+		let publicKey = await this.getPublicKey();
+		let encryptedPassword = await CryptoFN.encryptRSA(password, publicKey);
+
+		let query = {
+			query: `mutation updateUser($token: String!, $userID: Int!, $password: String!, $key: String!, $previousKey: String) {
+				updateUser(token: $token, userID: $userID, password: $password, key: $key, previousKey: $previousKey)
+			}`,
+			variables: {
+				token: token,
+				userID: parseInt(userID),
+				password: encryptedPassword,
+				key: key,
+				previousKey: previousKey || null
+			}
+		};
+
+		return request("POST", this.urlAPI, query, null);
+	}
+
 	async changePassword(userID, token, key, currentPassword, newPassword) {
 		let publicKey = await this.getPublicKey();
 		let encryptedCurrentPassword = await CryptoFN.encryptRSA(currentPassword, publicKey);

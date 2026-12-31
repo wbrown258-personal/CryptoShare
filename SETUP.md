@@ -39,3 +39,11 @@ Download the latest version of the mobile app from the [Releases](https://github
 #### Reverse Proxy
 
 If you wish to use a reverse proxy to access CryptoShare (for example, you may want to access it through your domain, and have Apache forward requests to the Node.js server), please keep in mind that I cannot help, as the app wasn't meant to be accessed that way, and doing so can be a hassle. This is mostly because the chat bot uses Socket.IO, which has a tedious [process](https://socket.io/docs/v3/reverse-proxy/) when it comes to getting it to work behind a reverse proxy as Apache would have to forward requests using `ws://` (WebSocket protocol) to the Node.js server.
+
+#### Key Wrapping Migration (v2)
+
+Upgrading existing accounts from legacy key wrapping to v2 (PBKDF2 + AES-GCM) is a two-stage rollout:
+1. **Stage 1 (Read-compatible):** Deploy updated web, desktop, and mobile apps that can read v2 keys before enabling automatic migration.
+2. **Stage 2 (Enable migration):** Once older clients are retired or blocked via `CRYPTOSHARE_MIN_CLIENT_VERSION`, set `CRYPTOSHARE_ENABLE_KEY_WRAP_V2_MIGRATION=true` on the API server to enable automatic compare-and-swap v1→v2 migration on login.
+
+Serving the web app over HTTPS (or `localhost`) is recommended so browsers use hardware-accelerated WebCrypto for PBKDF2 instead of the slower JavaScript `node-forge` fallback.
