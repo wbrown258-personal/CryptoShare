@@ -256,11 +256,32 @@ describe("API Testing", () => {
 
 		describe("Stock", () => {
 			test("Get stock price.", async () => {
-				let read: any = await requests.readStockPrice(user.token, user.userID, "-", ["AAPL"]);
-				let name = JSON.parse(read.data.readStockPrice[0].priceData).priceData.displayName;
-				let price = JSON.parse(read.data.readStockPrice[0].priceData).priceData.price;
-				expect(name).toEqual("Apple");
-				expect(isNaN(price)).toEqual(false);
+				const yahooFinance = require("yahoo-finance2").default;
+				const quoteSpy = jest.spyOn(yahooFinance, "quote").mockResolvedValue([
+					{
+						symbol: "AAPL",
+						currency: "USD",
+						regularMarketPrice: 150.25,
+						marketCap: 2500000000000,
+						regularMarketVolume: 50000000,
+						shortName: "Apple Inc.",
+						longName: "Apple Inc.",
+						displayName: "Apple",
+						regularMarketChangePercent: 1.25,
+						fiftyTwoWeekLow: 120.0,
+						fiftyTwoWeekHigh: 180.0
+					}
+				]);
+
+				try {
+					let read: any = await requests.readStockPrice(user.token, user.userID, "-", ["AAPL"]);
+					let name = JSON.parse(read.data.readStockPrice[0].priceData).priceData.displayName;
+					let price = JSON.parse(read.data.readStockPrice[0].priceData).priceData.price;
+					expect(name).toEqual("Apple");
+					expect(isNaN(price)).toEqual(false);
+				} finally {
+					quoteSpy.mockRestore();
+				}
 			});
 		});
 
