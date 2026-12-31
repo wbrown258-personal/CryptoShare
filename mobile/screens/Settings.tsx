@@ -1069,7 +1069,7 @@ export default function Settings({ navigation }: any) {
 				return;
 			}
 
-			let encrypted = CryptoFN.encryptAES(key, newPassword);
+			let encrypted = await CryptoFN.wrapKey(key, newPassword);
 
 			let result: any = await requests.changePassword(userID, token, encrypted, currentPassword, newPassword);
 

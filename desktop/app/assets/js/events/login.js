@@ -41,11 +41,16 @@ buttonLoginAccount.addEventListener("click", async () => {
 			if("error" in result) {
 				errorNotification(result.error.replaceAll("!", ""));
 			} else {
+				let decrypted = await CryptoFN.unwrapKey(result.key, inputLoginPassword.value);
+
+				if(CryptoFN.isLegacyWrappedKey(result.key)) {
+					await migrateWrappedKey(result.token, result.userID, inputLoginPassword.value, decrypted);
+				}
+
+				result.key = decrypted;
+
 				socket = io.connect(urlBot);
 				attachSocketEvents(socket);
-				
-				let decrypted = CryptoFN.decryptAES(result.key, inputLoginPassword.value);
-				result.key = decrypted;
 
 				// Used to apply user settings chosen during registration.
 				let firstLogin = await appStorage.getItem("firstLogin");

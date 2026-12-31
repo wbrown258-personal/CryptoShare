@@ -37,7 +37,7 @@ async function accountSetup() {
 
 		let count = 0;
 
-		popup.on("confirm", () => {
+		popup.on("confirm", async () => {
 			switch(count) {
 				case 0:
 					popup.setOptions({ confirmText:"Continue" });
@@ -92,7 +92,7 @@ async function accountSetup() {
 					break;
 				case 4:
 					let key = CryptoFN.generateAESKey();
-					let encrypted = CryptoFN.encryptAES(key, inputCreatePassword.value);
+					let encrypted = await CryptoFN.wrapKey(key, inputCreatePassword.value);
 
 					createAccount(username, inputCreatePassword.value, encrypted).then(async result => {
 						if(result.data.createUser === "Done") {

@@ -345,6 +345,20 @@ export default function Login({ navigation }: any) {
 		});
 	}
 
+	// Re-wraps a key stored in the legacy format. Failure doesn't block login; it's retried on the next login.
+	async function migrateWrappedKey(requests: Requests, token: string, userID: any, password: string, key: string) {
+		try {
+			let wrapped = await CryptoFN.wrapKey(key, password);
+			let result: any = await requests.updateUser(token, userID, password, wrapped);
+
+			if(result?.data?.updateUser !== "Done") {
+				console.log("Couldn't migrate encryption key.", result);
+			}
+		} catch(error) {
+			console.log("Couldn't migrate encryption key.", error);
+		}
+	}
+
 	// Logs the user in.
 	async function login(url: string, username: string, password: string) {
 		setLoading(true);
@@ -369,7 +383,12 @@ export default function Login({ navigation }: any) {
 					Utils.notify(theme, Utils.replaceAll("!", "", response.error));
 				} else {
 					try {
-						let decrypted = CryptoFN.decryptAES(response.key, password);
+						let decrypted = await CryptoFN.unwrapKey(response.key, password);
+
+						if(CryptoFN.isLegacyWrappedKey(response.key)) {
+							await migrateWrappedKey(requests, response.token, response.userID, password, decrypted);
+						}
+
 						response.key = decrypted;
 
 						await Utils.setAccountInfo(response, true);
@@ -396,7 +415,7 @@ export default function Login({ navigation }: any) {
 	async function createAccount(url: string, username: string, password: string) {
 		try {
 			let key = await CryptoFN.generateAESKey();
-			let encrypted = CryptoFN.encryptAES(key, password);
+			let encrypted = await CryptoFN.wrapKey(key, password);
 
 			new Requests(url).createAccount(username, password, encrypted).then(result => {
 				if(result.data.createUser === "Done") {

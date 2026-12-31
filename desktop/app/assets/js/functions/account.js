@@ -110,6 +110,20 @@ function finishLogout() {
 	successNotification("Logged Out", "You've been logged out of your account.");
 }
 
+// Re-wrap a key stored in the legacy format. Failure doesn't block login; it's retried on the next login.
+async function migrateWrappedKey(token, userID, password, key) {
+	try {
+		let wrapped = await CryptoFN.wrapKey(key, password);
+		let result = await updateUser(token, userID, password, wrapped);
+
+		if(result?.data?.updateUser !== "Done") {
+			console.log("Couldn't migrate encryption key.", result);
+		}
+	} catch(error) {
+		console.log("Couldn't migrate encryption key.", error);
+	}
+}
+
 // Set user credentials.
 function setAccountInfo(info, updateKey) {
 	return new Promise(async (resolve, reject) => {

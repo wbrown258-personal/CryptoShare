@@ -95,7 +95,7 @@ buttonSettingsPassword.addEventListener("click", () => {
 				return;
 			}
 
-			let encrypted = CryptoFN.encryptAES(key, newPassword);
+			let encrypted = await CryptoFN.wrapKey(key, newPassword);
 
 			changePassword(userID, token, encrypted, currentPassword, newPassword).then(result => {
 				if("error" in result) {
