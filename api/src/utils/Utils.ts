@@ -9,6 +9,42 @@ import DB from "./DB";
 export default class Utils {
 	// Default: 3190.
 	static portAPI: number = 3190;
+	static loginError: string = "!Invalid username or password.!";
+	static minClientVersionError: string = "!Please update your CryptoShare app to the latest version.!";
+	static dummyPasswordHash: string = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+
+	static isClientVersionSupported(clientVersion: any, minVersion: string) {
+		if(typeof clientVersion !== "string" || clientVersion.trim() === "") {
+			return false;
+		}
+		let parse = (v: string) => v.replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+		let cur = parse(clientVersion);
+		let min = parse(minVersion);
+		let len = Math.max(cur.length, min.length);
+		for(let i = 0; i < len; i++) {
+			let a = cur[i] || 0;
+			let b = min[i] || 0;
+			if(a > b) return true;
+			if(a < b) return false;
+		}
+		return true;
+	}
+
+	static async verifyPassword(password: string, hash: string) {
+		if(await bcrypt.compare(password, hash)) {
+			return true;
+		}
+
+		// Backward-compatible fallback for accounts created before canonical UTF-8 decoding.
+		if(/[^\x00-\x7F]/.test(password)) {
+			let legacyEncoded = Buffer.from(password, "utf8").toString("latin1");
+			if(await bcrypt.compare(legacyEncoded, hash)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
 	
 	// Default: 86400 (24 hours).
 	static marketRefetchTime: number = 86400;
@@ -137,7 +173,7 @@ export default class Utils {
 								return;
 							}
 
-							let valid = await bcrypt.compare(currentPassword, row.password);
+							let valid = await this.verifyPassword(currentPassword, row.password);
 
 							if(valid) {
 								let hashedPassword = bcrypt.hashSync(newPassword, 10);
@@ -208,11 +244,12 @@ export default class Utils {
 					reject();
 				} else {
 					if(row === undefined) {
-						reject("!User not found.!");
+						await bcrypt.compare(password, this.dummyPasswordHash);
+						reject(this.loginError);
 						return;
 					}
 
-					let valid = await bcrypt.compare(password, row.password);
+					let valid = await this.verifyPassword(password, row.password);
 
 					if(valid) {
 						let token = await this.generateToken();
@@ -249,7 +286,7 @@ export default class Utils {
 							settings: settings
 						}));
 					} else {
-						reject("!Incorrect password.!");
+						reject(this.loginError);
 					}
 				}
 			});

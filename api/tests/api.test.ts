@@ -310,4 +310,74 @@ describe("API Testing", () => {
 			expect(logout.response).toEqual("Done");
 		});
 	});
+
+	describe("Login Hardening & Rate Limit Tests", () => {
+		test("Unknown user and wrong password return the same generic error.", async () => {
+			let badUser: any = await requests.login("NoSuchUser", "wrongPass");
+			let badPass: any = await requests.login("AnotherTest", "wrongPass");
+			expect(badUser.error).toEqual("!Invalid username or password.!");
+			expect(badPass.error).toEqual("!Invalid username or password.!");
+		});
+
+		test("Legacy PKCS#1 v1.5 RSA ciphertext is rejected with generic error.", async () => {
+			const forge = require("node-forge");
+			let keyRes: any = await utils.request("GET", `http://localhost:${api.portAPI}/keyRSA`, null);
+			let pub = forge.pki.publicKeyFromPem(keyRes.publicKey);
+			let legacyCiphertext = Buffer.from(pub.encrypt("newPass", "RSAES-PKCS1-V1_5"), "binary").toString("base64");
+			let login: any = await utils.request("POST", `http://localhost:${api.portAPI}/login`, { username: "AnotherTest", password: legacyCiphertext });
+			expect(login.error).toEqual("!Invalid username or password.!");
+		});
+
+		test("Accented UTF-8 password works end-to-end.", async () => {
+			let create: any = await requests.createAccount("Utf8User", "caf\u00e9Pass", "testkey");
+			expect(create.data.createUser).toEqual("Done");
+			let login: any = await requests.login("Utf8User", "caf\u00e9Pass");
+			expect(login.username).toEqual("Utf8User");
+		});
+
+		test("Minimum client version gate returns upgrade message when configured.", async () => {
+			process.env.CRYPTOSHARE_MIN_CLIENT_VERSION = "2.0.0";
+			try {
+				let login: any = await requests.login("AnotherTest", "newPass");
+				expect(login.error).toEqual("!Please update your CryptoShare app to the latest version.!");
+			} finally {
+				delete process.env.CRYPTOSHARE_MIN_CLIENT_VERSION;
+			}
+		});
+
+		test("Successful logins do not exhaust login rate limit, while repeated failures are rate-limited.", async () => {
+			for(let i = 0; i < 5; i++) {
+				let ok: any = await requests.login("AnotherTest", "newPass");
+				expect(ok.username).toEqual("AnotherTest");
+			}
+
+			let rateLimited = false;
+			for(let i = 0; i < 12; i++) {
+				let fail: any = await requests.login("AnotherTest", "badPassword");
+				if(fail.error && fail.error.includes("Too many login attempts")) {
+					rateLimited = true;
+					break;
+				}
+			}
+			expect(rateLimited).toEqual(true);
+		});
+
+		test("Repeated failed /changePassword requests are rate-limited.", async () => {
+			let rateLimited = false;
+			for(let i = 0; i < 12; i++) {
+				let fail: any = await utils.request("POST", `http://localhost:${api.portAPI}/changePassword`, {
+					userID: 2,
+					token: "invalid-token",
+					key: "k",
+					currentPassword: "bad",
+					newPassword: "bad"
+				});
+				if(typeof fail.error === "string" && fail.error.includes("Too many password change attempts")) {
+					rateLimited = true;
+					break;
+				}
+			}
+			expect(rateLimited).toEqual(true);
+		});
+	});
 });

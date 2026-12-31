@@ -39,3 +39,5 @@ Download the latest version of the mobile app from the [Releases](https://github
 #### Reverse Proxy
 
 If you wish to use a reverse proxy to access CryptoShare (for example, you may want to access it through your domain, and have Apache forward requests to the Node.js server), please keep in mind that I cannot help, as the app wasn't meant to be accessed that way, and doing so can be a hassle. This is mostly because the chat bot uses Socket.IO, which has a tedious [process](https://socket.io/docs/v3/reverse-proxy/) when it comes to getting it to work behind a reverse proxy as Apache would have to forward requests using `ws://` (WebSocket protocol) to the Node.js server.
+
+If you do run the API behind a reverse proxy, set `CRYPTOSHARE_TRUST_PROXY=1` (or the hop count/proxy value expected by Express) so login and password-change rate limits track each client IP rather than sharing one proxy IP. You can also set `CRYPTOSHARE_MIN_CLIENT_VERSION` (for example `2.0.0`) to require clients to send a matching `X-CryptoShare-Client-Version` header or `clientVersion` field during login.
