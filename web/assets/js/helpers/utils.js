@@ -118,6 +118,71 @@ function validRecordID(value) {
 	return typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 }
 
+// Parses RFC 4180 CSV text into an array of rows (each an array of string fields).
+function parseCSV(text) {
+	let rows = [];
+	let row = [];
+	let field = "";
+	let inQuotes = false;
+	let input = String(text ?? "");
+
+	for(let i = 0; i < input.length; i++) {
+		let char = input[i];
+
+		if(inQuotes) {
+			if(char === '"') {
+				if(input[i + 1] === '"') {
+					field += '"';
+					i++;
+				} else {
+					inQuotes = false;
+				}
+			} else {
+				field += char;
+			}
+		} else {
+			if(char === '"' && field.length === 0) {
+				inQuotes = true;
+			} else if(char === ",") {
+				row.push(field);
+				field = "";
+			} else if(char === "\r" || char === "\n") {
+				if(char === "\r" && input[i + 1] === "\n") {
+					i++;
+				}
+				row.push(field);
+				if(row.some(cell => cell.trim() !== "")) {
+					rows.push(row);
+				}
+				row = [];
+				field = "";
+			} else {
+				field += char;
+			}
+		}
+	}
+
+	if(field.length > 0 || row.length > 0) {
+		row.push(field);
+		if(row.some(cell => cell.trim() !== "")) {
+			rows.push(row);
+		}
+	}
+
+	return rows;
+}
+
+// Formats an array of values as a single RFC 4180 CSV row.
+function formatCSVRow(fields) {
+	return fields.map(value => {
+		let str = value === null || value === undefined ? "" : String(value);
+		if(/[",\r\n]/.test(str)) {
+			return `"${str.replace(/"/g, '""')}"`;
+		}
+		return str;
+	}).join(",");
+}
+
 // Determines if a UNIX timestamp is older than 24 hours.
 function refetchRequired(time) {
 	let refetchTime = 86400;

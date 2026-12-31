@@ -522,160 +522,162 @@ export default function Settings({ navigation }: any) {
 				case "transactions":
 					let headersTransactions = "transactionID,transactionType,transactionDate,transactionCategory,transactionAmount,transactionNotes";
 
-					let linesTransactions = data.split("\n");
+					let rowsTransactions = Utils.parseCSV(data);
 
-					if(linesTransactions[0] !== headersTransactions) {
+					if(rowsTransactions.length === 0 || rowsTransactions[0].map(part => part.trim()).join(",") !== headersTransactions) {
 						ToastAndroid.show("Invalid headers.", 5000);
 						return;
 					}
 
 					let transactions: any = await fetchTransaction() || {};
 
-					linesTransactions.shift();
+					for(let i = 1; i < rowsTransactions.length; i++) {
+						let parts = rowsTransactions[i].map(part => part.trim());
 
-					linesTransactions.map(async (line: any) => {
-						if(!Utils.empty(line)) {
-							let parts = line.split(",");
-
-							try {
-								let encrypted = Utils.encryptObjectValues(key, {
-									transactionType: parts[1],
-									transactionDate: parts[2],
-									transactionCategory: parts[3],
-									transactionAmount: parts[4],
-									transactionNotes: parts[5],
-								});
-
-								if(parts[0] in transactions) {
-									await requests.updateTransaction(token, userID, parts[0], encrypted.transactionType, encrypted.transactionDate, encrypted.transactionCategory, encrypted.transactionAmount, encrypted.transactionNotes);
-								} else {
-									await requests.createTransaction(token, userID, encrypted.transactionType, encrypted.transactionDate, encrypted.transactionCategory, encrypted.transactionAmount, encrypted.transactionNotes);
-								}
-							} catch(error) {
-								console.log(error);
+						try {
+							if((!Utils.empty(parts[0]) && !Utils.validRecordID(parts[0])) || !["earned", "spent"].includes(parts[1]) || (!Utils.empty(parts[2]) && !Utils.validDate(parts[2])) || !/^[A-Za-z0-9_-]{1,64}$/.test(parts[3]) || !Utils.validNumber(parts[4])) {
+								throw new Error("Invalid transaction data.");
 							}
+
+							let encrypted = Utils.encryptObjectValues(key, {
+								transactionType: parts[1],
+								transactionDate: parts[2],
+								transactionCategory: parts[3],
+								transactionAmount: parts[4],
+								transactionNotes: parts[5] ?? "",
+							});
+
+							if(!Utils.empty(parts[0]) && parts[0] in transactions) {
+								await requests.updateTransaction(token, userID, parts[0], encrypted.transactionType, encrypted.transactionDate, encrypted.transactionCategory, encrypted.transactionAmount, encrypted.transactionNotes);
+							} else {
+								await requests.createTransaction(token, userID, encrypted.transactionType, encrypted.transactionDate, encrypted.transactionCategory, encrypted.transactionAmount, encrypted.transactionNotes);
+							}
+						} catch(error) {
+							console.log(error);
 						}
-					});
+					}
 
 					break;
 				case "watchlist":
 					let headersWatchlist = "watchlistID,assetID,assetSymbol,assetType";
 
-					let linesWatchlist = data.split("\n");
+					let rowsWatchlist = Utils.parseCSV(data);
 
-					if(linesWatchlist[0] !== headersWatchlist) {
+					if(rowsWatchlist.length === 0 || rowsWatchlist[0].map(part => part.trim()).join(",") !== headersWatchlist) {
 						ToastAndroid.show("Invalid headers.", 5000);
 						return;
 					}
 
 					let watchlist = await fetchWatchlist() || {};
 
-					linesWatchlist.shift();
+					for(let i = 1; i < rowsWatchlist.length; i++) {
+						let parts = rowsWatchlist[i].map(part => part.trim());
 
-					linesWatchlist.map(async (line: any) => {
-						if(!Utils.empty(line)) {
-							let parts = line.split(",");
-
-							try {
-								if(!watchlistExists(watchlist, parts[1])) {
-									let encrypted = Utils.encryptObjectValues(key, {
-										assetID: parts[1],
-										assetSymbol: parts[2],
-										assetType: parts[3]
-									});
-
-									await requests.createWatchlist(token, userID, encrypted.assetID, encrypted.assetSymbol, encrypted.assetType);
-								}
-							} catch(error) {
-								console.log(error);
+						try {
+							if((!Utils.empty(parts[0]) && !Utils.validRecordID(parts[0])) || !Utils.validAssetID(parts[1]) || !Utils.validAssetSymbol(parts[2]) || !["crypto", "stock"].includes(parts[3])) {
+								throw new Error("Invalid watchlist data.");
 							}
+
+							if(!watchlistExists(watchlist, parts[1])) {
+								let encrypted = Utils.encryptObjectValues(key, {
+									assetID: parts[1],
+									assetSymbol: parts[2],
+									assetType: parts[3]
+								});
+
+								await requests.createWatchlist(token, userID, encrypted.assetID, encrypted.assetSymbol, encrypted.assetType);
+							}
+						} catch(error) {
+							console.log(error);
 						}
-					});
+					}
 
 					break;
 				case "holdings":
 					let headersHoldings = "holdingID,holdingAssetID,holdingAssetSymbol,holdingAssetAmount,holdingAssetType";
 
-					let linesHoldings = data.split("\n");
+					let rowsHoldings = Utils.parseCSV(data);
 
-					if(linesHoldings[0] !== headersHoldings) {
+					if(rowsHoldings.length === 0 || rowsHoldings[0].map(part => part.trim()).join(",") !== headersHoldings) {
 						ToastAndroid.show("Invalid headers.", 5000);
 						return;
 					}
 
-					linesHoldings.shift();
+					for(let i = 1; i < rowsHoldings.length; i++) {
+						let parts = rowsHoldings[i].map(part => part.trim());
 
-					linesHoldings.map(async (line: any) => {
-						if(!Utils.empty(line)) {
-							let parts = line.split(",");
-
-							try {
-								let exists: any = await assetHoldingExists(parts[1]);
-
-								let encrypted = Utils.encryptObjectValues(key, {
-									holdingAssetID: parts[1],
-									holdingAssetSymbol: parts[2],
-									holdingAssetAmount: parts[3],
-									holdingAssetType: parts[4]
-								});
-
-								if(!exists.exists) {
-									await requests.createHolding(token, userID, encrypted.holdingAssetID, encrypted.holdingAssetSymbol, encrypted.holdingAssetAmount, encrypted.holdingAssetType);
-								} else {
-									await requests.updateHolding(token, userID, exists.holdingID, encrypted.holdingAssetID, encrypted.holdingAssetSymbol, encrypted.holdingAssetAmount, encrypted.holdingAssetType);
-								}
-							} catch(error) {
-								console.log(error);
+						try {
+							if((!Utils.empty(parts[0]) && !Utils.validRecordID(parts[0])) || !Utils.validAssetID(parts[1]) || !Utils.validAssetSymbol(parts[2]) || !Utils.validNumber(parts[3]) || !["crypto", "stock"].includes(parts[4])) {
+								throw new Error("Invalid holding data.");
 							}
+
+							let exists: any = await assetHoldingExists(parts[1]);
+
+							let encrypted = Utils.encryptObjectValues(key, {
+								holdingAssetID: parts[1],
+								holdingAssetSymbol: parts[2],
+								holdingAssetAmount: parts[3],
+								holdingAssetType: parts[4]
+							});
+
+							if(!exists.exists) {
+								await requests.createHolding(token, userID, encrypted.holdingAssetID, encrypted.holdingAssetSymbol, encrypted.holdingAssetAmount, encrypted.holdingAssetType);
+							} else {
+								await requests.updateHolding(token, userID, exists.holdingID, encrypted.holdingAssetID, encrypted.holdingAssetSymbol, encrypted.holdingAssetAmount, encrypted.holdingAssetType);
+							}
+						} catch(error) {
+							console.log(error);
 						}
-					});
+					}
 
 					break;
 				case "activities":
 					let headersActivities = "activityID,activityTransactionID,activityAssetID,activityAssetSymbol,activityAssetType,activityDate,activityType,activityAssetAmount,activityFee,activityNotes,activityExchange,activityPair,activityPrice,activityFrom,activityTo";
 
-					let linesActivities = data.split("\n");
+					let rowsActivities = Utils.parseCSV(data);
 
-					if(linesActivities[0] !== headersActivities) {
+					if(rowsActivities.length === 0 || rowsActivities[0].map(part => part.trim()).join(",") !== headersActivities) {
 						ToastAndroid.show("Invalid headers.", 5000);
 						return;
 					}
 
 					let activities: any = await fetchActivity() || {};
 
-					linesActivities.shift();
+					for(let i = 1; i < rowsActivities.length; i++) {
+						let parts = rowsActivities[i].map(part => part.trim());
 
-					linesActivities.map(async (line: any) => {
-						if(!Utils.empty(line)) {
-							let parts = line.split(",");
+						try {
+							let optionalNumber = (value: any) => Utils.empty(value) || value === "-" || Utils.validNumber(value);
 
-							try {
-								let encrypted = Utils.encryptObjectValues(key, {
-									activityAssetID: parts[2],
-									activityAssetSymbol: parts[3],
-									activityAssetType: parts[4],
-									activityDate: parts[5],
-									activityType: parts[6],
-									activityAssetAmount: parts[7],
-									activityFee: parts[8],
-									activityNotes: parts[9],
-									activityExchange: parts[10],
-									activityPair: parts[11],
-									activityPrice: parts[12],
-									activityFrom: parts[13],
-									activityTo: parts[14]
-								});
-
-								if(parts[1] in activities) {
-									await requests.updateActivity(token, userID, parts[1], encrypted.activityAssetID, encrypted.activityAssetSymbol, encrypted.activityAssetType, encrypted.activityDate, encrypted.activityType, encrypted.activityAssetAmount, encrypted.activityFee, encrypted.activityNotes, encrypted.activityExchange, encrypted.activityPair, encrypted.activityPrice, encrypted.activityFrom, encrypted.activityTo);
-								} else {
-									await requests.createActivity(token, userID, encrypted.activityAssetID, encrypted.activityAssetSymbol, encrypted.activityAssetType, encrypted.activityDate, encrypted.activityType, encrypted.activityAssetAmount, encrypted.activityFee, encrypted.activityNotes, encrypted.activityExchange, encrypted.activityPair, encrypted.activityPrice, encrypted.activityFrom, encrypted.activityTo);
-								}
-							} catch(error) {
-								console.log(error);
+							if((!Utils.empty(parts[0]) && !Utils.validRecordID(parts[0])) || (!Utils.empty(parts[1]) && !Utils.validRecordID(parts[1])) || !Utils.validAssetID(parts[2]) || !Utils.validAssetSymbol(parts[3]) || !["crypto", "stock"].includes(parts[4]) || !Utils.validDate(parts[5]) || !["buy", "sell", "transfer"].includes(parts[6]) || !Utils.validNumber(parts[7]) || !optionalNumber(parts[8]) || !optionalNumber(parts[12])) {
+								throw new Error("Invalid activity data.");
 							}
+
+							let encrypted = Utils.encryptObjectValues(key, {
+								activityAssetID: parts[2],
+								activityAssetSymbol: parts[3],
+								activityAssetType: parts[4],
+								activityDate: parts[5],
+								activityType: parts[6],
+								activityAssetAmount: parts[7],
+								activityFee: parts[8] ?? "",
+								activityNotes: parts[9] ?? "",
+								activityExchange: parts[10] ?? "",
+								activityPair: parts[11] ?? "",
+								activityPrice: parts[12] ?? "",
+								activityFrom: parts[13] ?? "",
+								activityTo: parts[14] ?? ""
+							});
+
+							if(!Utils.empty(parts[1]) && parts[1] in activities) {
+								await requests.updateActivity(token, userID, parts[1], encrypted.activityAssetID, encrypted.activityAssetSymbol, encrypted.activityAssetType, encrypted.activityDate, encrypted.activityType, encrypted.activityAssetAmount, encrypted.activityFee, encrypted.activityNotes, encrypted.activityExchange, encrypted.activityPair, encrypted.activityPrice, encrypted.activityFrom, encrypted.activityTo);
+							} else {
+								await requests.createActivity(token, userID, encrypted.activityAssetID, encrypted.activityAssetSymbol, encrypted.activityAssetType, encrypted.activityDate, encrypted.activityType, encrypted.activityAssetAmount, encrypted.activityFee, encrypted.activityNotes, encrypted.activityExchange, encrypted.activityPair, encrypted.activityPrice, encrypted.activityFrom, encrypted.activityTo);
+							}
+						} catch(error) {
+							console.log(error);
 						}
-					});
+					}
 
 					break;
 			}
@@ -736,7 +738,7 @@ export default function Settings({ navigation }: any) {
 					let keysTransactions = Object.keys(transactions);
 					keysTransactions.map(key => {
 						let transaction = transactions[key];
-						csvTransactions += `${transaction.transactionID},${transaction.transactionType},${transaction.transactionDate},${transaction.transactionCategory},${transaction.transactionAmount},${transaction.transactionNotes}\n`;
+						csvTransactions += Utils.formatCSVRow([transaction.transactionID, transaction.transactionType, transaction.transactionDate, transaction.transactionCategory, transaction.transactionAmount, transaction.transactionNotes]) + "\n";
 					});
 
 					data = csvTransactions;
@@ -757,7 +759,7 @@ export default function Settings({ navigation }: any) {
 					let keysWatchlist = Object.keys(watchlist);
 					keysWatchlist.map(key => {
 						let asset = watchlist[key];
-						csvWatchlist += `${asset.watchlistID},${asset.assetID},${asset.assetSymbol},${asset.assetType}\n`;
+						csvWatchlist += Utils.formatCSVRow([asset.watchlistID, asset.assetID, asset.assetSymbol, asset.assetType]) + "\n";
 					});
 
 					data = csvWatchlist;
@@ -795,7 +797,7 @@ export default function Settings({ navigation }: any) {
 					let keysHoldings = Object.keys(holdingsData);
 					keysHoldings.map(key => {
 						let holding = holdingsData[key];
-						csvHoldings += `${holding.holdingID},${holding.holdingAssetID},${holding.holdingAssetSymbol},${holding.holdingAssetAmount},${holding.holdingAssetType}\n`;
+						csvHoldings += Utils.formatCSVRow([holding.holdingID, holding.holdingAssetID, holding.holdingAssetSymbol, holding.holdingAssetAmount, holding.holdingAssetType]) + "\n";
 					});
 
 					data = csvHoldings;
@@ -816,7 +818,7 @@ export default function Settings({ navigation }: any) {
 					let keysActivities = Object.keys(activities);
 					keysActivities.map(key => {
 						let activity = activities[key];
-						csvActivities += `${activity.activityID},${activity.activityTransactionID},${activity.activityAssetID},${activity.activityAssetSymbol},${activity.activityAssetType},${activity.activityDate},${activity.activityType},${activity.activityAssetAmount},${activity.activityFee},${activity.activityNotes},${activity.activityExchange},${activity.activityPair},${activity.activityPrice},${activity.activityFrom},${activity.activityTo}\n`;
+						csvActivities += Utils.formatCSVRow([activity.activityID, activity.activityTransactionID, activity.activityAssetID, activity.activityAssetSymbol, activity.activityAssetType, activity.activityDate, activity.activityType, activity.activityAssetAmount, activity.activityFee, activity.activityNotes, activity.activityExchange, activity.activityPair, activity.activityPrice, activity.activityFrom, activity.activityTo]) + "\n";
 					});
 
 					data = csvActivities;

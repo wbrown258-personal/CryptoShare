@@ -424,7 +424,7 @@ function errorNotification(description) {
 	if(!ignoredErrors.includes(description)) {
 		Notify.error({
 			title: "Error",
-			description: description,
+			description: escapeHTML(description),
 			duration: 5000,
 			background: "var(--accent-second)",
 			color: "var(--accent-contrast)"
@@ -435,8 +435,8 @@ function errorNotification(description) {
 // Shows a success notification.
 function successNotification(title, description) {
 	Notify.success({
-		title: title,
-		description: description,
+		title: escapeHTML(title),
+		description: escapeHTML(description),
 		duration: 5000,
 		background: "var(--accent-second)",
 		color: "var(--accent-contrast)"

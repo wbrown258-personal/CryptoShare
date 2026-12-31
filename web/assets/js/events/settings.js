@@ -512,45 +512,49 @@ buttonSettingsImportTransactions.addEventListener("click", async () => {
 
 		let headers = "transactionID,transactionType,transactionDate,transactionCategory,transactionAmount,transactionNotes";
 
-		let lines = data.split("\n");
+		let rows = parseCSV(data);
 
-		if(lines[0] !== headers) {
+		if(rows.length === 0 || rows[0].map(part => part.trim()).join(",") !== headers) {
 			errorNotification("Invalid headers.");
 			return;
 		}
 
 		let transactions = await fetchTransaction() || {};
 
-		lines.shift();
+		let failed = 0;
 
-		lines.map(async line => {
-			if(!empty(line)) {
-				let parts = line.split(",").map(part => part.trim());
+		for(let i = 1; i < rows.length; i++) {
+			let parts = rows[i].map(part => part.trim());
 
-				try {
-					if(!["earned", "spent"].includes(parts[1]) || (!empty(parts[2]) && !validDate(parts[2])) || !/^[A-Za-z0-9_-]{1,64}$/.test(parts[3]) || !validNumber(parts[4])) {
-						throw new Error("Invalid transaction data.");
-					}
-
-					let encrypted = encryptObjectValues(key, {
-						transactionType: parts[1],
-						transactionDate: parts[2],
-						transactionCategory: parts[3],
-						transactionAmount: parts[4],
-						transactionNotes: parts[5],
-					});
-
-					if(parts[0] in transactions) {
-						await updateTransaction(token, userID, parts[0], encrypted.transactionType, encrypted.transactionDate, encrypted.transactionCategory, encrypted.transactionAmount, encrypted.transactionNotes);
-					} else {
-						await createTransaction(token, userID, encrypted.transactionType, encrypted.transactionDate, encrypted.transactionCategory, encrypted.transactionAmount, encrypted.transactionNotes);
-					}
-				} catch(error) {
-					errorNotification("Import failed. Make sure the format of the data is valid.");
-					console.log(error);
+			try {
+				if((!empty(parts[0]) && !validRecordID(parts[0])) || !["earned", "spent"].includes(parts[1]) || (!empty(parts[2]) && !validDate(parts[2])) || !/^[A-Za-z0-9_-]{1,64}$/.test(parts[3]) || !validNumber(parts[4])) {
+					throw new Error("Invalid transaction data.");
 				}
+
+				let encrypted = encryptObjectValues(key, {
+					transactionType: parts[1],
+					transactionDate: parts[2],
+					transactionCategory: parts[3],
+					transactionAmount: parts[4],
+					transactionNotes: parts[5] ?? "",
+				});
+
+				if(!empty(parts[0]) && parts[0] in transactions) {
+					await updateTransaction(token, userID, parts[0], encrypted.transactionType, encrypted.transactionDate, encrypted.transactionCategory, encrypted.transactionAmount, encrypted.transactionNotes);
+				} else {
+					await createTransaction(token, userID, encrypted.transactionType, encrypted.transactionDate, encrypted.transactionCategory, encrypted.transactionAmount, encrypted.transactionNotes);
+				}
+			} catch(error) {
+				failed++;
+				console.log(error);
 			}
-		});
+		}
+
+		if(failed > 0) {
+			errorNotification("Import failed for one or more rows. Make sure the format of the data is valid.");
+		} else {
+			successNotification("Transactions Imported", "Your transactions have been imported.");
+		}
 	} catch(error) {
 		errorNotification("Import failed. Make sure the format of the data is valid.");
 		console.log(error);
@@ -568,41 +572,45 @@ buttonSettingsImportWatchlist.addEventListener("click", async () => {
 
 		let headers = "watchlistID,assetID,assetSymbol,assetType";
 
-		let lines = data.split("\n");
+		let rows = parseCSV(data);
 
-		if(lines[0] !== headers) {
+		if(rows.length === 0 || rows[0].map(part => part.trim()).join(",") !== headers) {
 			errorNotification("Invalid headers.");
 			return;
 		}
 
 		let watchlist = await fetchWatchlist() || {};
 
-		lines.shift();
+		let failed = 0;
 
-		lines.map(async line => {
-			if(!empty(line)) {
-				let parts = line.split(",").map(part => part.trim());
+		for(let i = 1; i < rows.length; i++) {
+			let parts = rows[i].map(part => part.trim());
 
-				try {
-					if(!validAssetID(parts[1]) || !validAssetSymbol(parts[2]) || !["crypto", "stock"].includes(parts[3])) {
-						throw new Error("Invalid watchlist data.");
-					}
-
-					if(!watchlistExists(watchlist, parts[1])) {
-						let encrypted = encryptObjectValues(key, {
-							assetID: parts[1],
-							assetSymbol: parts[2],
-							assetType: parts[3]
-						});
-
-						await createWatchlist(token, userID, encrypted.assetID, encrypted.assetSymbol, encrypted.assetType);
-					}
-				} catch(error) {
-					errorNotification("Import failed. Make sure the format of the data is valid.");
-					console.log(error);
+			try {
+				if((!empty(parts[0]) && !validRecordID(parts[0])) || !validAssetID(parts[1]) || !validAssetSymbol(parts[2]) || !["crypto", "stock"].includes(parts[3])) {
+					throw new Error("Invalid watchlist data.");
 				}
+
+				if(!watchlistExists(watchlist, parts[1])) {
+					let encrypted = encryptObjectValues(key, {
+						assetID: parts[1],
+						assetSymbol: parts[2],
+						assetType: parts[3]
+					});
+
+					await createWatchlist(token, userID, encrypted.assetID, encrypted.assetSymbol, encrypted.assetType);
+				}
+			} catch(error) {
+				failed++;
+				console.log(error);
 			}
-		});
+		}
+
+		if(failed > 0) {
+			errorNotification("Import failed for one or more rows. Make sure the format of the data is valid.");
+		} else {
+			successNotification("Watchlist Imported", "Your watchlist has been imported.");
+		}
 	} catch(error) {
 		errorNotification("Import failed. Make sure the format of the data is valid.");
 		console.log(error);
@@ -620,44 +628,48 @@ buttonSettingsImportHoldings.addEventListener("click", async () => {
 
 		let headers = "holdingID,holdingAssetID,holdingAssetSymbol,holdingAssetAmount,holdingAssetType";
 
-		let lines = data.split("\n");
+		let rows = parseCSV(data);
 
-		if(lines[0] !== headers) {
+		if(rows.length === 0 || rows[0].map(part => part.trim()).join(",") !== headers) {
 			errorNotification("Invalid headers.");
 			return;
 		}
 
-		lines.shift();
+		let failed = 0;
 
-		lines.map(async line => {
-			if(!empty(line)) {
-				let parts = line.split(",").map(part => part.trim());
+		for(let i = 1; i < rows.length; i++) {
+			let parts = rows[i].map(part => part.trim());
 
-				try {
-					if(!validAssetID(parts[1]) || !validAssetSymbol(parts[2]) || !validNumber(parts[3]) || !["crypto", "stock"].includes(parts[4])) {
-						throw new Error("Invalid holding data.");
-					}
-
-					let exists = await assetHoldingExists(parts[1]);
-
-					let encrypted = encryptObjectValues(key, {
-						holdingAssetID: parts[1],
-						holdingAssetSymbol: parts[2],
-						holdingAssetAmount: parts[3],
-						holdingAssetType: parts[4]
-					});
-
-					if(!exists.exists) {
-						await createHolding(token, userID, encrypted.holdingAssetID, encrypted.holdingAssetSymbol, encrypted.holdingAssetAmount, encrypted.holdingAssetType);
-					} else {
-						await updateHolding(token, userID, exists.holdingID, encrypted.holdingAssetID, encrypted.holdingAssetSymbol, encrypted.holdingAssetAmount, encrypted.holdingAssetType);
-					}
-				} catch(error) {
-					errorNotification("Import failed. Make sure the format of the data is valid.");
-					console.log(error);
+			try {
+				if((!empty(parts[0]) && !validRecordID(parts[0])) || !validAssetID(parts[1]) || !validAssetSymbol(parts[2]) || !validNumber(parts[3]) || !["crypto", "stock"].includes(parts[4])) {
+					throw new Error("Invalid holding data.");
 				}
+
+				let exists = await assetHoldingExists(parts[1]);
+
+				let encrypted = encryptObjectValues(key, {
+					holdingAssetID: parts[1],
+					holdingAssetSymbol: parts[2],
+					holdingAssetAmount: parts[3],
+					holdingAssetType: parts[4]
+				});
+
+				if(!exists.exists) {
+					await createHolding(token, userID, encrypted.holdingAssetID, encrypted.holdingAssetSymbol, encrypted.holdingAssetAmount, encrypted.holdingAssetType);
+				} else {
+					await updateHolding(token, userID, exists.holdingID, encrypted.holdingAssetID, encrypted.holdingAssetSymbol, encrypted.holdingAssetAmount, encrypted.holdingAssetType);
+				}
+			} catch(error) {
+				failed++;
+				console.log(error);
 			}
-		});
+		}
+
+		if(failed > 0) {
+			errorNotification("Import failed for one or more rows. Make sure the format of the data is valid.");
+		} else {
+			successNotification("Holdings Imported", "Your holdings have been imported.");
+		}
 	} catch(error) {
 		errorNotification("Import failed. Make sure the format of the data is valid.");
 		console.log(error);
@@ -675,55 +687,59 @@ buttonSettingsImportActivities.addEventListener("click", async () => {
 
 		let headers = "activityID,activityTransactionID,activityAssetID,activityAssetSymbol,activityAssetType,activityDate,activityType,activityAssetAmount,activityFee,activityNotes,activityExchange,activityPair,activityPrice,activityFrom,activityTo";
 
-		let lines = data.split("\n");
+		let rows = parseCSV(data);
 
-		if(lines[0] !== headers) {
+		if(rows.length === 0 || rows[0].map(part => part.trim()).join(",") !== headers) {
 			errorNotification("Invalid headers.");
 			return;
 		}
 
 		let activities = await fetchActivity() || {};
 
-		lines.shift();
+		let failed = 0;
 
-		lines.map(async line => {
-			if(!empty(line)) {
-				let parts = line.split(",").map(part => part.trim());
+		for(let i = 1; i < rows.length; i++) {
+			let parts = rows[i].map(part => part.trim());
 
-				try {
-					let optionalNumber = value => empty(value) || value === "-" || validNumber(value);
+			try {
+				let optionalNumber = value => empty(value) || value === "-" || validNumber(value);
 
-					if(!validAssetID(parts[2]) || !validAssetSymbol(parts[3]) || !["crypto", "stock"].includes(parts[4]) || !validDate(parts[5]) || !["buy", "sell", "transfer"].includes(parts[6]) || !validNumber(parts[7]) || !optionalNumber(parts[8]) || !optionalNumber(parts[12])) {
-						throw new Error("Invalid activity data.");
-					}
-
-					let encrypted = encryptObjectValues(key, {
-						activityAssetID: parts[2],
-						activityAssetSymbol: parts[3],
-						activityAssetType: parts[4],
-						activityDate: parts[5],
-						activityType: parts[6],
-						activityAssetAmount: parts[7],
-						activityFee: parts[8],
-						activityNotes: parts[9],
-						activityExchange: parts[10],
-						activityPair: parts[11],
-						activityPrice: parts[12],
-						activityFrom: parts[13],
-						activityTo: parts[14]
-					});
-
-					if(parts[1] in activities) {
-						await updateActivity(token, userID, parts[1], encrypted.activityAssetID, encrypted.activityAssetSymbol, encrypted.activityAssetType, encrypted.activityDate, encrypted.activityType, encrypted.activityAssetAmount, encrypted.activityFee, encrypted.activityNotes, encrypted.activityExchange, encrypted.activityPair, encrypted.activityPrice, encrypted.activityFrom, encrypted.activityTo);
-					} else {
-						await createActivity(token, userID, encrypted.activityAssetID, encrypted.activityAssetSymbol, encrypted.activityAssetType, encrypted.activityDate, encrypted.activityType, encrypted.activityAssetAmount, encrypted.activityFee, encrypted.activityNotes, encrypted.activityExchange, encrypted.activityPair, encrypted.activityPrice, encrypted.activityFrom, encrypted.activityTo);
-					}
-				} catch(error) {
-					errorNotification("Import failed. Make sure the format of the data is valid.");
-					console.log(error);
+				if((!empty(parts[0]) && !validRecordID(parts[0])) || (!empty(parts[1]) && !validRecordID(parts[1])) || !validAssetID(parts[2]) || !validAssetSymbol(parts[3]) || !["crypto", "stock"].includes(parts[4]) || !validDate(parts[5]) || !["buy", "sell", "transfer"].includes(parts[6]) || !validNumber(parts[7]) || !optionalNumber(parts[8]) || !optionalNumber(parts[12])) {
+					throw new Error("Invalid activity data.");
 				}
+
+				let encrypted = encryptObjectValues(key, {
+					activityAssetID: parts[2],
+					activityAssetSymbol: parts[3],
+					activityAssetType: parts[4],
+					activityDate: parts[5],
+					activityType: parts[6],
+					activityAssetAmount: parts[7],
+					activityFee: parts[8] ?? "",
+					activityNotes: parts[9] ?? "",
+					activityExchange: parts[10] ?? "",
+					activityPair: parts[11] ?? "",
+					activityPrice: parts[12] ?? "",
+					activityFrom: parts[13] ?? "",
+					activityTo: parts[14] ?? ""
+				});
+
+				if(!empty(parts[1]) && parts[1] in activities) {
+					await updateActivity(token, userID, parts[1], encrypted.activityAssetID, encrypted.activityAssetSymbol, encrypted.activityAssetType, encrypted.activityDate, encrypted.activityType, encrypted.activityAssetAmount, encrypted.activityFee, encrypted.activityNotes, encrypted.activityExchange, encrypted.activityPair, encrypted.activityPrice, encrypted.activityFrom, encrypted.activityTo);
+				} else {
+					await createActivity(token, userID, encrypted.activityAssetID, encrypted.activityAssetSymbol, encrypted.activityAssetType, encrypted.activityDate, encrypted.activityType, encrypted.activityAssetAmount, encrypted.activityFee, encrypted.activityNotes, encrypted.activityExchange, encrypted.activityPair, encrypted.activityPrice, encrypted.activityFrom, encrypted.activityTo);
+				}
+			} catch(error) {
+				failed++;
+				console.log(error);
 			}
-		});
+		}
+
+		if(failed > 0) {
+			errorNotification("Import failed for one or more rows. Make sure the format of the data is valid.");
+		} else {
+			successNotification("Activities Imported", "Your activities have been imported.");
+		}
 	} catch(error) {
 		errorNotification("Import failed. Make sure the format of the data is valid.");
 		console.log(error);
@@ -773,7 +789,7 @@ buttonSettingsExportTransactions.addEventListener("click", async () => {
 	let keys = Object.keys(transactions);
 	keys.map(key => {
 		let transaction = transactions[key];
-		csv += `${transaction.transactionID},${transaction.transactionType},${transaction.transactionDate},${transaction.transactionCategory},${transaction.transactionAmount},${transaction.transactionNotes}\n`;
+		csv += formatCSVRow([transaction.transactionID, transaction.transactionType, transaction.transactionDate, transaction.transactionCategory, transaction.transactionAmount, transaction.transactionNotes]) + "\n";
 	});
 
 	let date = formatDateHyphenatedHuman(new Date()) + "-" + formatSecondsHyphenated(new Date());
@@ -795,7 +811,7 @@ buttonSettingsExportWatchlist.addEventListener("click", async () => {
 	let keys = Object.keys(watchlist);
 	keys.map(key => {
 		let asset = watchlist[key];
-		csv += `${asset.watchlistID},${asset.assetID},${asset.assetSymbol},${asset.assetType}\n`;
+		csv += formatCSVRow([asset.watchlistID, asset.assetID, asset.assetSymbol, asset.assetType]) + "\n";
 	});
 
 	let date = formatDateHyphenatedHuman(new Date()) + "-" + formatSecondsHyphenated(new Date());
@@ -831,7 +847,7 @@ buttonSettingsExportHoldings.addEventListener("click", async () => {
 	let keys = Object.keys(holdingsData);
 	keys.map(key => {
 		let holding = holdingsData[key];
-		csv += `${holding.holdingID},${holding.holdingAssetID},${holding.holdingAssetSymbol},${holding.holdingAssetAmount},${holding.holdingAssetType}\n`;
+		csv += formatCSVRow([holding.holdingID, holding.holdingAssetID, holding.holdingAssetSymbol, holding.holdingAssetAmount, holding.holdingAssetType]) + "\n";
 	});
 
 	let date = formatDateHyphenatedHuman(new Date()) + "-" + formatSecondsHyphenated(new Date());
@@ -853,7 +869,7 @@ buttonSettingsExportActivities.addEventListener("click", async () => {
 	let keys = Object.keys(activities);
 	keys.map(key => {
 		let activity = activities[key];
-		csv += `${activity.activityID},${activity.activityTransactionID},${activity.activityAssetID},${activity.activityAssetSymbol},${activity.activityAssetType},${activity.activityDate},${activity.activityType},${activity.activityAssetAmount},${activity.activityFee},${activity.activityNotes},${activity.activityExchange},${activity.activityPair},${activity.activityPrice},${activity.activityFrom},${activity.activityTo}\n`;
+		csv += formatCSVRow([activity.activityID, activity.activityTransactionID, activity.activityAssetID, activity.activityAssetSymbol, activity.activityAssetType, activity.activityDate, activity.activityType, activity.activityAssetAmount, activity.activityFee, activity.activityNotes, activity.activityExchange, activity.activityPair, activity.activityPrice, activity.activityFrom, activity.activityTo]) + "\n";
 	});
 
 	let date = formatDateHyphenatedHuman(new Date()) + "-" + formatSecondsHyphenated(new Date());

@@ -568,4 +568,87 @@ export default class Utils {
 	static replaceAll(find: string, replace: string, string: string, ignore: boolean = false) {
 		return string.replace(new RegExp(find.replace(/([\/\,\!\\\^\$\{\}\[\]\(\)\.\*\+\?\|\<\>\-\&])/g,"\\$&"),(ignore?"gi":"g")),(typeof(replace)=="string")?replace.replace(/\$/g,"$$$$"):replace);
 	}
+
+	static validAssetSymbol(value: any) {
+		return typeof value === "string" && /^[A-Za-z0-9._^=-]{1,128}$/.test(value);
+	}
+
+	static validAssetID(value: any) {
+		return typeof value === "string" && /^[A-Za-z0-9._^=-]{1,128}$/.test(value);
+	}
+
+	static validNumber(value: any) {
+		return typeof value === "string" && value.trim() !== "" && isFinite(Number(value));
+	}
+
+	static validDate(value: any) {
+		return typeof value === "string" && /^[A-Za-z0-9:.,\/ +-]{1,40}$/.test(value) && !isNaN(Date.parse(value));
+	}
+
+	static validRecordID(value: any) {
+		return typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+	}
+
+	static parseCSV(text: string) {
+		let rows: string[][] = [];
+		let row: string[] = [];
+		let field = "";
+		let inQuotes = false;
+		let input = String(text ?? "");
+
+		for(let i = 0; i < input.length; i++) {
+			let char = input[i];
+
+			if(inQuotes) {
+				if(char === '"') {
+					if(input[i + 1] === '"') {
+						field += '"';
+						i++;
+					} else {
+						inQuotes = false;
+					}
+				} else {
+					field += char;
+				}
+			} else {
+				if(char === '"' && field.length === 0) {
+					inQuotes = true;
+				} else if(char === ",") {
+					row.push(field);
+					field = "";
+				} else if(char === "\r" || char === "\n") {
+					if(char === "\r" && input[i + 1] === "\n") {
+						i++;
+					}
+					row.push(field);
+					if(row.some(cell => cell.trim() !== "")) {
+						rows.push(row);
+					}
+					row = [];
+					field = "";
+				} else {
+					field += char;
+				}
+			}
+		}
+
+		if(field.length > 0 || row.length > 0) {
+			row.push(field);
+			if(row.some(cell => cell.trim() !== "")) {
+				rows.push(row);
+			}
+		}
+
+		return rows;
+	}
+
+	static formatCSVRow(fields: any[]) {
+		return fields.map(value => {
+			let str = value === null || value === undefined ? "" : String(value);
+			if(/[",\r\n]/.test(str)) {
+				return `"${str.replace(/"/g, '""')}"`;
+			}
+			return str;
+		}).join(",");
+	}
 }
