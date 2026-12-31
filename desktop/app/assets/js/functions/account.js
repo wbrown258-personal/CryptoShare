@@ -117,6 +117,9 @@ function setAccountInfo(info, updateKey) {
 			await appStorage.setItem("userID", info.userID);
 			await appStorage.setItem("username", info.username);
 			await appStorage.setItem("token", info.token);
+			if(typeof info.isAdmin === "boolean") {
+				await appStorage.setItem("isAdmin", info.isAdmin ? "true" : "false");
+			}
 
 			if(updateKey) {
 				await appStorage.setItem("key", info.key);
@@ -142,6 +145,7 @@ async function removeAccountInfo() {
 	await appStorage.removeItem("userID");
 	await appStorage.removeItem("username");
 	await appStorage.removeItem("token");
+	await appStorage.removeItem("isAdmin");
 	await appStorage.removeItem("key");
 	await appStorage.removeItem("keyAPI");
 }

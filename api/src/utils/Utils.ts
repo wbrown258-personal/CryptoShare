@@ -123,6 +123,7 @@ export default class Utils {
 							resolve(JSON.stringify({
 								userID: user.userID,
 								username: user.username,
+								isAdmin: user.isAdmin === 1,
 								key: user.key,
 								token: token,
 								settings: settings
@@ -159,6 +160,7 @@ export default class Utils {
 								resolve(JSON.stringify({
 									userID: row.userID,
 									username: row.username,
+									isAdmin: row.isAdmin === 1,
 									key: key,
 									token: token
 								}));
@@ -267,6 +269,7 @@ export default class Utils {
 						resolve(JSON.stringify({
 							userID: row.userID,
 							username: row.username,
+							isAdmin: row.isAdmin === 1,
 							key: row.key,
 							token: token,
 							settings: settings

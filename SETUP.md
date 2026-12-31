@@ -20,7 +20,7 @@ For a new admin account, use up to 214 printable ASCII characters (unaccented le
 
 On startup, the API creates the admin account with that password. If an account with that username already exists, it's only given admin rights if the password matches its current password. The console shows `Admin account ready: <username>` on success, or `Admin bootstrap failed: <reason>` otherwise. Once the admin account exists, you can remove the variable and restart; the admin flag stays stored in the database.
 
-The web, desktop and mobile apps only show the admin settings for an account named `admin`, so keep the default username unless you only plan to manage settings through the API.
+The web and desktop apps show admin settings based on the account's stored `isAdmin` flag, so custom usernames set via `CRYPTOSHARE_ADMIN_USERNAME` work in both apps. The mobile app does not have an admin settings UI.
 
 #### Onboarding Users
 

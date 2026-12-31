@@ -97,6 +97,7 @@ describe("API Testing", () => {
 			admin = await requests.login(adminUsername, adminPassword);
 			expect(admin.userID).toEqual(1);
 			expect(admin.username).toEqual(adminUsername);
+			expect(admin.isAdmin).toEqual(true);
 		});
 
 		test("Bootstrapped admin key decrypts the way the apps decrypt it.", async () => {
@@ -148,6 +149,7 @@ describe("API Testing", () => {
 				let login: any = await requests.login("Testing", "test");
 				user = login;
 				expect(user.userID).toEqual(2);
+				expect(user.isAdmin).toEqual(false);
 			});
 
 			test("Recreate user.", async () => {
@@ -360,6 +362,7 @@ describe("API Testing", () => {
 		test("Verify token.", async () => {
 			let verify: any = await requests.verifyToken(user.userID, user.token);
 			expect(verify.username).toEqual("AnotherTest");
+			expect(verify.isAdmin).toEqual(false);
 		});
 
 		test("Logout.", async () => {
