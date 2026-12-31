@@ -30,7 +30,7 @@ export default class Utils {
 		return true;
 	}
 
-	static async verifyPassword(password: string, hash: string, userID?: number) {
+	static async verifyPassword(password: string, hash: string) {
 		if(await bcrypt.compare(password, hash)) {
 			return true;
 		}
@@ -39,10 +39,6 @@ export default class Utils {
 		if(/[^\x00-\x7F]/.test(password)) {
 			let legacyEncoded = Buffer.from(password, "utf8").toString("latin1");
 			if(await bcrypt.compare(legacyEncoded, hash)) {
-				if(typeof userID === "number") {
-					let migratedHash = bcrypt.hashSync(password, 10);
-					this.db?.runQuery("UPDATE User SET password = ? WHERE userID = ?", [migratedHash, userID]);
-				}
 				return true;
 			}
 		}
@@ -177,7 +173,7 @@ export default class Utils {
 								return;
 							}
 
-							let valid = await this.verifyPassword(currentPassword, row.password, userID);
+							let valid = await this.verifyPassword(currentPassword, row.password);
 
 							if(valid) {
 								let hashedPassword = bcrypt.hashSync(newPassword, 10);
@@ -253,7 +249,7 @@ export default class Utils {
 						return;
 					}
 
-					let valid = await this.verifyPassword(password, row.password, row.userID);
+					let valid = await this.verifyPassword(password, row.password);
 
 					if(valid) {
 						let token = await this.generateToken();
