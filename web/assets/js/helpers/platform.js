@@ -14,6 +14,7 @@ if(appPlatform !== "app" && typeof require === "undefined") {
 if(appPlatform === "app") {
 	var sha256 = require("sha256");
 	window.$ = window.jQuery = require("jquery");
+	window.forge = require("node-forge");
 	electron = require("electron");
 	ipcRenderer = electron.ipcRenderer;
 }
