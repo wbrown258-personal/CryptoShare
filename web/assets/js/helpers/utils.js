@@ -60,6 +60,64 @@ function stripHTMLCharacters(string) {
 	return string;
 }
 
+// Escapes HTML special characters so outside data can be safely interpolated into HTML strings and attributes.
+function escapeHTML(value) {
+	if(value === null || value === undefined) {
+		return "";
+	}
+
+	return String(value)
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}
+
+// Returns the URL only if it uses https:, otherwise an empty string.
+function safeImageURL(url) {
+	try {
+		let parsed = new URL(String(url));
+		return parsed.protocol === "https:" ? parsed.href : "";
+	} catch(error) {
+		return "";
+	}
+}
+
+// Returns the text content of an HTML string without rendering it or running any of its scripts.
+function htmlToText(html) {
+	if(empty(html)) {
+		return "";
+	}
+
+	return new DOMParser().parseFromString(String(html), "text/html").body.textContent || "";
+}
+
+// Determines if a value is a valid asset symbol (letters, numbers, dots, hyphens, carets and equals signs).
+function validAssetSymbol(value) {
+	return typeof value === "string" && /^[A-Za-z0-9.^=-]{1,32}$/.test(value);
+}
+
+// Determines if a value is a valid asset ID (letters, numbers, dots, underscores, hyphens, carets and equals signs).
+function validAssetID(value) {
+	return typeof value === "string" && /^[A-Za-z0-9._^=-]{1,128}$/.test(value);
+}
+
+// Determines if a value is a finite number.
+function validNumber(value) {
+	return typeof value === "string" && value.trim() !== "" && isFinite(Number(value));
+}
+
+// Determines if a value is a parsable date made of digits, hyphens, slashes, colons, spaces, dots, "T", "Z" and "+".
+function validDate(value) {
+	return typeof value === "string" && /^[0-9TZ:.\/ +-]{1,40}$/.test(value) && !isNaN(Date.parse(value));
+}
+
+// Determines if a record ID is valid (letters, numbers, hyphens and underscores).
+function validRecordID(value) {
+	return typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+}
+
 // Determines if a UNIX timestamp is older than 24 hours.
 function refetchRequired(time) {
 	let refetchTime = 86400;

@@ -501,7 +501,7 @@ async function listTransactions() {
 
 			let div = document.createElement("div");
 			div.id = "transaction-list-" + transaction.transactionID;
-			div.setAttribute("class", `transaction-row noselect ${transaction.transactionCategory}`);
+			div.setAttribute("class", `transaction-row noselect ${escapeHTML(transaction.transactionCategory)}`);
 
 			let date = choices?.dateFormat === "dd-mm-yyyy" ? formatDateHyphenatedHuman(new Date(Date.parse(transaction.transactionDate))) : formatDateHyphenated(new Date(Date.parse(transaction.transactionDate)));
 
@@ -510,17 +510,17 @@ async function listTransactions() {
 					<span class="date">${date}</span>
 				</div>
 				<div class="item">
-					<span class="category">${capitalizeFirstLetter(transaction.transactionCategory)}</span>
+					<span class="category">${escapeHTML(capitalizeFirstLetter(transaction.transactionCategory))}</span>
 				</div>
 				<div class="item">
-					<span class="type ${transaction.transactionType}">${transaction.transactionCategory === "savings" ? "Saved" : capitalizeFirstLetter(transaction.transactionType)} ${currencySymbols[currency] + separateThousands(transaction.transactionAmount)}</span>
+					<span class="type ${escapeHTML(transaction.transactionType)}">${transaction.transactionCategory === "savings" ? "Saved" : escapeHTML(capitalizeFirstLetter(transaction.transactionType))} ${currencySymbols[currency] + escapeHTML(separateThousands(transaction.transactionAmount))}</span>
 				</div>
 			`;
 			
 			if(!empty(transaction.transactionNotes) && transaction.transactionNotes !== "-") {
 				div.innerHTML += `
 					<div class="item">
-						<span class="notes">${transaction.transactionNotes}</span>
+						<span class="notes">${escapeHTML(transaction.transactionNotes)}</span>
 					</div>
 				`;
 			}
@@ -541,17 +541,17 @@ function addTransactionListRowEvent(transaction, div) {
 		div.addEventListener("click", () => {
 			let html = `
 				<span class="popup-input-span">Amount</span>
-				<input id="popup-input-amount" type="number" placeholder="Amount..." spellcheck="false" autocomplete="off" value="${transaction.transactionAmount}">
+				<input id="popup-input-amount" type="number" placeholder="Amount..." spellcheck="false" autocomplete="off" value="${escapeHTML(transaction.transactionAmount)}">
 				<div class="popup-button-wrapper margin-bottom">
 					<button id="popup-choice-earned" class="choice ${transaction.transactionType === "earned" ? "active" : ""}">Earned</button>
 					<button id="popup-choice-spent" class="choice ${transaction.transactionType === "spent" ? "active" : ""}">Spent</button>
 				</div>
 				<span class="popup-input-span">Category</span>
-				<input class="audible-pop" id="popup-input-category" type="text" placeholder="Category..." autocomplete="off" spellcheck="false" readonly value="${capitalizeFirstLetter(transaction.transactionCategory)}">
+				<input class="audible-pop" id="popup-input-category" type="text" placeholder="Category..." autocomplete="off" spellcheck="false" readonly value="${escapeHTML(capitalizeFirstLetter(transaction.transactionCategory))}">
 				<span class="popup-input-span">Date</span>
-				<input id="popup-input-date" type="text" placeholder="Date..." autocomplete="off" spellcheck="false" value="${transaction.transactionDate}">
+				<input id="popup-input-date" type="text" placeholder="Date..." autocomplete="off" spellcheck="false" value="${escapeHTML(transaction.transactionDate)}">
 				<span class="popup-input-span">Notes</span>
-				<input id="popup-input-notes" type="text" placeholder="Notes..." autocomplete="off" value="${transaction.transactionNotes}">
+				<input id="popup-input-notes" type="text" placeholder="Notes..." autocomplete="off" value="${escapeHTML(transaction.transactionNotes)}">
 				<button class="action-button delete" id="popup-button-delete-transaction">Delete Transaction</button>
 			`;
 	
@@ -979,10 +979,10 @@ async function createWatchlistListRows(marketCryptoData, marketStocksData, watch
 
 						div.innerHTML = `
 							<div class="info-wrapper audible-pop">
-								<span class="name">${name}</span>
+								<span class="name">${escapeHTML(name)}</span>
 								<div class="rank-container audible-pop">
 									<span class="rank">#${rank}</span>
-									<span class="symbol">${symbol.toUpperCase()}</span>
+									<span class="symbol">${escapeHTML(symbol.toUpperCase())}</span>
 								</div>
 								<div class="info-container">
 									<div class="top audible-pop">
@@ -1021,10 +1021,10 @@ async function createWatchlistListRows(marketCryptoData, marketStocksData, watch
 
 						div.innerHTML = `
 							<div class="info-wrapper audible-pop">
-								<span class="name">${shortName}</span>
+								<span class="name">${escapeHTML(shortName)}</span>
 								<div class="rank-container audible-pop">
 									<span class="rank">-</span>
-									<span class="symbol">${symbol.toUpperCase()}</span>
+									<span class="symbol">${escapeHTML(symbol.toUpperCase())}</span>
 								</div>
 								<div class="info-container">
 									<div class="top audible-pop">
@@ -1065,7 +1065,7 @@ function addWatchlistDeleteEvent(div, asset) {
 		let userID = await appStorage.getItem("userID");
 		let token = await appStorage.getItem("token");
 
-		let popup = new Popup(300, "auto", "Delete Asset", `<span>Are you sure you want to remove ${asset.assetSymbol.toUpperCase()} from your watchlist?</span>`, { page:"dashboard" });
+		let popup = new Popup(300, "auto", "Delete Asset", `<span>Are you sure you want to remove ${escapeHTML(asset.assetSymbol.toUpperCase())} from your watchlist?</span>`, { page:"dashboard" });
 		popup.show();
 		popup.updateHeight();
 

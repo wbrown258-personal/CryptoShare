@@ -309,13 +309,13 @@ function createHoldingsListRows(marketCryptoData, marketStocksData, sortedData, 
 
 				div.innerHTML = `
 					<div class="icon-wrapper audible-pop">
-						<img class="icon" src="${icon}" draggable="false" alt="${name} Icon">
+						<img class="icon" src="${escapeHTML(safeImageURL(icon))}" draggable="false" alt="${escapeHTML(name)} Icon">
 					</div>
 					<div class="info-wrapper audible-pop">
-						<span class="name">${name}</span>
+						<span class="name">${escapeHTML(name)}</span>
 						<div class="rank-container audible-pop">
 							<span class="rank">#${rank}</span>
-							<span class="symbol">${symbol.toUpperCase()}</span>
+							<span class="symbol">${escapeHTML(symbol.toUpperCase())}</span>
 						</div>
 						<div class="info-container">
 							<div class="top audible-pop">
@@ -360,14 +360,14 @@ function createHoldingsListRows(marketCryptoData, marketStocksData, sortedData, 
 				div.innerHTML = `
 					<div class="icon-wrapper audible-pop">
 						<div class="icon-symbol-wrapper">
-							<span>${symbol}</span>
+							<span>${escapeHTML(symbol)}</span>
 						</div>
 					</div>
 					<div class="info-wrapper audible-pop">
-						<span class="name">${shortName}</span>
+						<span class="name">${escapeHTML(shortName)}</span>
 						<div class="rank-container audible-pop">
 							<span class="rank">-</span>
-							<span class="symbol">${symbol.toUpperCase()}</span>
+							<span class="symbol">${escapeHTML(symbol.toUpperCase())}</span>
 						</div>
 						<div class="info-container">
 							<div class="top audible-pop">
@@ -493,7 +493,7 @@ function addHoldingPopupDeleteEvent(previousPopup, buttonDelete, holdingID, hold
 		let userID = await appStorage.getItem("userID");
 		let token = await appStorage.getItem("token");
 
-		let popup = new Popup(300, "auto", "Delete Asset", `<span>Are you sure you want to remove ${holdingAssetSymbol.toUpperCase()} from your portfolio?</span>`, { page:"holdings" });
+		let popup = new Popup(300, "auto", "Delete Asset", `<span>Are you sure you want to remove ${escapeHTML(holdingAssetSymbol.toUpperCase())} from your portfolio?</span>`, { page:"holdings" });
 		popup.show();
 		popup.updateHeight();
 

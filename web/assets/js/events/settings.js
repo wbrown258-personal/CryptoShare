@@ -525,9 +525,13 @@ buttonSettingsImportTransactions.addEventListener("click", async () => {
 
 		lines.map(async line => {
 			if(!empty(line)) {
-				let parts = line.split(",");
+				let parts = line.split(",").map(part => part.trim());
 
 				try {
+					if(!["earned", "spent"].includes(parts[1]) || !validDate(parts[2]) || !/^[A-Za-z0-9_-]{1,64}$/.test(parts[3]) || !validNumber(parts[4])) {
+						throw new Error("Invalid transaction data.");
+					}
+
 					let encrypted = encryptObjectValues(key, {
 						transactionType: parts[1],
 						transactionDate: parts[2],
@@ -577,9 +581,13 @@ buttonSettingsImportWatchlist.addEventListener("click", async () => {
 
 		lines.map(async line => {
 			if(!empty(line)) {
-				let parts = line.split(",");
+				let parts = line.split(",").map(part => part.trim());
 
 				try {
+					if(!validAssetID(parts[1]) || !validAssetSymbol(parts[2]) || !["crypto", "stock"].includes(parts[3])) {
+						throw new Error("Invalid watchlist data.");
+					}
+
 					if(!watchlistExists(watchlist, parts[1])) {
 						let encrypted = encryptObjectValues(key, {
 							assetID: parts[1],
@@ -623,9 +631,13 @@ buttonSettingsImportHoldings.addEventListener("click", async () => {
 
 		lines.map(async line => {
 			if(!empty(line)) {
-				let parts = line.split(",");
+				let parts = line.split(",").map(part => part.trim());
 
 				try {
+					if(!validAssetID(parts[1]) || !validAssetSymbol(parts[2]) || !validNumber(parts[3]) || !["crypto", "stock"].includes(parts[4])) {
+						throw new Error("Invalid holding data.");
+					}
+
 					let exists = await assetHoldingExists(parts[1]);
 
 					let encrypted = encryptObjectValues(key, {
@@ -676,9 +688,15 @@ buttonSettingsImportActivities.addEventListener("click", async () => {
 
 		lines.map(async line => {
 			if(!empty(line)) {
-				let parts = line.split(",");
+				let parts = line.split(",").map(part => part.trim());
 
 				try {
+					let optionalNumber = value => empty(value) || value === "-" || validNumber(value);
+
+					if(!validAssetID(parts[2]) || !validAssetSymbol(parts[3]) || !["crypto", "stock"].includes(parts[4]) || !validDate(parts[5]) || !["buy", "sell", "transfer"].includes(parts[6]) || !validNumber(parts[7]) || !optionalNumber(parts[8]) || !optionalNumber(parts[12])) {
+						throw new Error("Invalid activity data.");
+					}
+
 					let encrypted = encryptObjectValues(key, {
 						activityAssetID: parts[2],
 						activityAssetSymbol: parts[3],
@@ -863,7 +881,7 @@ buttonSettingsDataWatchlist.addEventListener("click", async () => {
 
 	Object.keys(watchlist).map(index => {
 		let row = document.createElement("div");
-		row.innerHTML = `<span>${watchlist[index]?.assetID} - ${watchlist[index]?.assetSymbol.toUpperCase()}</span>`;
+		row.innerHTML = `<span>${escapeHTML(watchlist[index]?.assetID)} - ${escapeHTML(watchlist[index]?.assetSymbol?.toUpperCase())}</span>`;
 		row.addEventListener("click", () => {
 			popup.hide();
 
@@ -921,7 +939,7 @@ buttonSettingsDataHolding.addEventListener("click", async () => {
 
 	Object.keys(holdingsData).map(id => {
 		let row = document.createElement("div");
-		row.innerHTML = `<span>${id} - ${holdingsData[id]?.holdingAssetSymbol.toUpperCase()}</span>`;
+		row.innerHTML = `<span>${escapeHTML(id)} - ${escapeHTML(holdingsData[id]?.holdingAssetSymbol?.toUpperCase())}</span>`;
 		row.addEventListener("click", () => {
 			popup.hide();
 
@@ -1016,7 +1034,7 @@ buttonSettingsDataActivity.addEventListener("click", async () => {
 
 	Object.keys(activities).map(id => {
 		let row = document.createElement("div");
-		row.innerHTML = `<span>${activities[id]?.activityAssetID} - ${activities[id]?.activityAssetSymbol.toUpperCase()} - ${activities[id]?.activityDate}</span>`;
+		row.innerHTML = `<span>${escapeHTML(activities[id]?.activityAssetID)} - ${escapeHTML(activities[id]?.activityAssetSymbol?.toUpperCase())} - ${escapeHTML(activities[id]?.activityDate)}</span>`;
 		row.addEventListener("click", () => {
 			popup.hide();
 
