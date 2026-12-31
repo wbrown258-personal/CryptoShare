@@ -51,7 +51,7 @@ module.exports = class CryptoFN {
 	static encryptRSA(plaintext, publicKey) {
 		return new Promise((resolve) => {
 			publicKey = forge.pki.publicKeyFromPem(publicKey);
-			resolve(btoa(publicKey.encrypt(plaintext, "RSA-OAEP")));
+			resolve(btoa(publicKey.encrypt(forge.util.encodeUtf8(plaintext), "RSA-OAEP")));
 		});
 	}
 
@@ -64,7 +64,12 @@ module.exports = class CryptoFN {
 		return new Promise((resolve, reject) => {
 			try {
 				privateKey = forge.pki.privateKeyFromPem(privateKey);
-				resolve(privateKey.decrypt(atob(ciphertext), "RSA-OAEP"));
+				let decrypted = privateKey.decrypt(atob(ciphertext), "RSA-OAEP");
+				try {
+					resolve(forge.util.decodeUtf8(decrypted));
+				} catch(decodeError) {
+					resolve(decrypted);
+				}
 			} catch(error) {
 				reject(new Error("Decryption failed."));
 			}

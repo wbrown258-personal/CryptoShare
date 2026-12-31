@@ -57,6 +57,17 @@ export default class API {
 
 				console.log(Utils.console.magenta, `-----------------------------\n`, `Starting Server... (${new Date().toTimeString().split(" ")[0]})`, Utils.console.reset);
 
+				const trustProxy = process.env.CRYPTOSHARE_TRUST_PROXY;
+				if(trustProxy) {
+					if(trustProxy === "true") {
+						app.set("trust proxy", true);
+					} else if(/^\d+$/.test(trustProxy)) {
+						app.set("trust proxy", parseInt(trustProxy, 10));
+					} else {
+						app.set("trust proxy", trustProxy);
+					}
+				}
+
 				app.use(cors());
 				app.use(express.urlencoded({ extended:true }));
 				app.use(express.json());
@@ -109,20 +120,45 @@ export default class API {
 					limit: 10,
 					standardHeaders: true,
 					legacyHeaders: false,
+					skipSuccessfulRequests: true,
+					requestWasSuccessful: (_request, response) => Boolean(response.locals.authSucceeded),
 					handler: (request, response) => {
 						response.status(429).send({ error:"!Too many login attempts. Please try again later.!" });
 					}
 				});
 
+				const changePasswordLimiter = rateLimit({
+					windowMs: 15 * 60 * 1000,
+					limit: 10,
+					standardHeaders: true,
+					legacyHeaders: false,
+					skipSuccessfulRequests: true,
+					requestWasSuccessful: (_request, response) => Boolean(response.locals.authSucceeded),
+					handler: (request, response) => {
+						response.status(429).send({ error:"!Too many password change attempts. Please try again later.!" });
+					}
+				});
+
 				app.post("/login", loginLimiter, async (request, response) => {
 					try {
+						const minClientVersion = process.env.CRYPTOSHARE_MIN_CLIENT_VERSION;
+						if(minClientVersion) {
+							const clientVersion = request.headers["x-cryptoshare-client-version"] || request.body.clientVersion;
+							if(!Utils.isClientVersionSupported(clientVersion, minClientVersion)) {
+								response.send({ error:Utils.minClientVersionError });
+								return;
+							}
+						}
+
 						let keys: any = await Utils.checkKeys();
 
 						let username = request.body.username;
 						let encryptedPassword = request.body.password;
 						let password = await CryptoFN.decryptRSA(encryptedPassword, keys.privateKey);
 
-						response.send(await Utils.login(username, password));
+						let result = await Utils.login(username, password);
+						response.locals.authSucceeded = true;
+						response.send(result);
 					} catch(error) {
 						response.send({ error:Utils.loginError });
 					}
@@ -148,7 +184,7 @@ export default class API {
 					}
 				});
 
-				app.post("/changePassword", async (request, response) => {
+				app.post("/changePassword", changePasswordLimiter, async (request, response) => {
 					try {
 						let keys: any = await Utils.checkKeys();
 
@@ -162,9 +198,11 @@ export default class API {
 						let currentPassword = await CryptoFN.decryptRSA(encryptedCurrentPassword, keys.privateKey);
 						let newPassword = await CryptoFN.decryptRSA(encryptedNewPassword, keys.privateKey);
 
-						response.send(await Utils.changePassword(userID, token, key, currentPassword, newPassword));
+						let result = await Utils.changePassword(userID, token, key, currentPassword, newPassword);
+						response.locals.authSucceeded = true;
+						response.send(result);
 					} catch(error) {
-						response.send({ error:error });
+						response.send({ error: error instanceof Error ? error.message : error });
 					}
 				});
 

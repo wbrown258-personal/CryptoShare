@@ -1,5 +1,6 @@
 const CryptoJS = require("react-native-crypto-js");
 const atob = require("atob");
+const btoa = require("btoa");
 const forge = require("node-forge");
 
 import Aes from "react-native-aes-crypto";

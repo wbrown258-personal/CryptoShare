@@ -42,7 +42,7 @@ class CryptoFN {
 			}
 
 			publicKey = forge.pki.publicKeyFromPem(publicKey);
-			resolve(btoa(publicKey.encrypt(plaintext, "RSA-OAEP")));
+			resolve(btoa(publicKey.encrypt(forge.util.encodeUtf8(plaintext), "RSA-OAEP")));
 		});
 	}
 
