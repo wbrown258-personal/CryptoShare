@@ -234,7 +234,16 @@ class CryptoFN {
 	}
 
 	static getForge() {
-		return typeof forge !== "undefined" ? forge : globalThis.forge;
+		if(typeof forge !== "undefined") {
+			return forge;
+		}
+
+		// With nodeIntegration, forge.js's UMD wrapper exports through CommonJS and defines no global.
+		if(typeof appPlatform !== "undefined" && appPlatform === "app") {
+			return require("node-forge");
+		}
+
+		return globalThis.forge;
 	}
 
 	static randomBytes(length) {
