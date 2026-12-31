@@ -6,6 +6,7 @@ import utils from "./utils";
 import fs from "fs";
 import path from "path";
 import { requests, cryptoAPI } from "./requests";
+import Utils from "../src/utils/Utils";
 
 let api: API;
 let socket: Socket;
@@ -14,9 +15,16 @@ let dbFile = path.join(__dirname, "../data/data.db");
 
 let user: any = {};
 let store: any = {};
+let admin: any = {};
+
+const adminUsername = "Owner";
+const adminPassword = "ownerPass";
 
 describe("API Testing", () => {
 	beforeAll(async () => {
+		process.env.CRYPTOSHARE_ADMIN_USERNAME = adminUsername;
+		process.env.CRYPTOSHARE_ADMIN_PASSWORD = adminPassword;
+
 		api = new API();
 		await api.start();
 	});
@@ -75,6 +83,41 @@ describe("API Testing", () => {
 		});
 	});
 
+	describe("Admin Bootstrap & Registration Tests", () => {
+		test("Registration is disabled by default.", async () => {
+			let exists: any = await requests.userExists("Mallory");
+			let create: any = await requests.createAccount("Mallory", "test", "testkey");
+			expect(exists.data.userExists).toEqual("User registration has been disabled by the admin.");
+			expect(create.data.createUser).toEqual("User registration has been disabled by the admin.");
+		});
+
+		test("Bootstrapped admin can log in.", async () => {
+			admin = await requests.login(adminUsername, adminPassword);
+			expect(admin.userID).toEqual(1);
+			expect(admin.username).toEqual(adminUsername);
+		});
+
+		test("Admin can read and change admin settings.", async () => {
+			let settings: any = await requests.performAdminAction(admin.token, admin.userID, admin.username, "getSettings");
+			let enable: any = await requests.performAdminAction(admin.token, admin.userID, admin.username, "enableRegistration");
+			expect(settings.userRegistration).toEqual("disabled");
+			expect(enable.userRegistration).toEqual("enabled");
+		});
+
+		test("Anonymous admin sign-up is refused.", async () => {
+			let lower: any = await requests.createAccount("admin", "test", "testkey");
+			let upper: any = await requests.createAccount("ADMIN", "test", "testkey");
+			let login: any = await requests.login("admin", "test");
+			expect(lower.data.createUser).toEqual("That username is reserved.");
+			expect(upper.data.createUser).toEqual("That username is reserved.");
+			expect(login.error).toEqual("!User not found.!");
+		});
+
+		test("Admin bootstrap doesn't take over an existing account with a different password.", async () => {
+			await expect(Utils.bootstrapAdmin("Owner", "wrongPass")).rejects.toContain("doesn't match");
+		});
+	});
+
 	describe("GraphQL API Tests", () => {
 		describe("User", () => {
 			test("Create user.", async () => {
@@ -90,7 +133,7 @@ describe("API Testing", () => {
 			test("Login.", async () => {
 				let login: any = await requests.login("Testing", "test");
 				user = login;
-				expect(user.userID).toEqual(1);
+				expect(user.userID).toEqual(2);
 			});
 
 			test("Recreate user.", async () => {
@@ -102,7 +145,7 @@ describe("API Testing", () => {
 				expect(deleteUser.data.deleteUser).toEqual("Done");
 				expect(userExists.data.userExists).not.toEqual("Testing");
 				expect(createUser.data.createUser).toEqual("Done");
-				expect(user.userID).toEqual(2);
+				expect(user.userID).toEqual(3);
 			});
 		});
 
@@ -276,7 +319,7 @@ describe("API Testing", () => {
 		test("Change password.", async () => {
 			let change: any = await requests.changePassword(user.userID, user.token, user.key, "test", "newPass");
 			user = change;
-			expect(change.userID).toEqual(2);
+			expect(change.userID).toEqual(3);
 		});
 
 		test("Verify token.", async () => {
@@ -287,6 +330,68 @@ describe("API Testing", () => {
 		test("Logout.", async () => {
 			let logout: any = await requests.logout(user.userID, user.token);
 			expect(logout.response).toEqual("Done");
+		});
+	});
+
+	describe("Session & Admin Security Tests", () => {
+		test("Non-admin admin action is refused.", async () => {
+			user = await requests.login("AnotherTest", "newPass");
+			let action: any = await requests.performAdminAction(user.token, user.userID, "admin", "disableRegistration");
+			let settings: any = await requests.performAdminAction(admin.token, admin.userID, admin.username, "getSettings");
+			expect(action.error).toEqual("Unauthorized.");
+			expect(settings.userRegistration).toEqual("enabled");
+		});
+
+		test("Unknown admin action is refused.", async () => {
+			let action: any = await requests.performAdminAction(admin.token, admin.userID, admin.username, "dropEverything");
+			expect(action.error).toEqual("Unknown admin action.");
+		});
+
+		test("Admin action with a forged token is refused.", async () => {
+			let action: any = await requests.performAdminAction("1-x", admin.userID, admin.username, "disableRegistration");
+			expect(action.error).toEqual("Invalid token.");
+		});
+
+		test("Forged-token logout is refused.", async () => {
+			let now = Math.floor(new Date().getTime() / 1000);
+			let forgedTokens = ["1-x", `${now}-x`, user.token];
+
+			for(let token of forgedTokens) {
+				let logout: any = await requests.logout(admin.userID, token);
+				let logoutEverywhere: any = await requests.logoutEverywhere(admin.userID, token);
+				expect(logout.error).toEqual("Invalid token.");
+				expect(logoutEverywhere.error).toEqual("Invalid token.");
+			}
+
+			let verify: any = await requests.verifyToken(admin.userID, admin.token);
+			expect(verify.username).toEqual(adminUsername);
+		});
+
+		test("Logout everywhere removes all of the caller's sessions.", async () => {
+			let second: any = await requests.login("AnotherTest", "newPass");
+			let logout: any = await requests.logoutEverywhere(user.userID, user.token);
+			let verifyFirst: any = await requests.verifyToken(user.userID, user.token);
+			let verifySecond: any = await requests.verifyToken(second.userID, second.token);
+			let verifyAdmin: any = await requests.verifyToken(admin.userID, admin.token);
+			expect(logout.response).toEqual("Done");
+			expect(verifyFirst.error).toEqual("Invalid token.");
+			expect(verifySecond.error).toEqual("Invalid token.");
+			expect(verifyAdmin.username).toEqual(adminUsername);
+		});
+
+		test("Session expiry is read from the stored session.", () => {
+			let now = Math.floor(new Date().getTime() / 1000);
+			expect(Utils.verifySessionTime({ loginDate:new Date().toISOString().slice(0, 19).replace("T", " "), loginToken:"1-x" })).toEqual(true);
+			expect(Utils.verifySessionTime({ loginDate:"2000-01-01 00:00:00", loginToken:`${now}-x` })).toEqual(false);
+			expect(Utils.verifySessionTime({ loginDate:"12:00:00", loginToken:`${now}-x` })).toEqual(true);
+			expect(Utils.verifySessionTime({ loginDate:"12:00:00", loginToken:"1-x" })).toEqual(false);
+		});
+
+		test("Admin can log out.", async () => {
+			let logout: any = await requests.logout(admin.userID, admin.token);
+			let verify: any = await requests.verifyToken(admin.userID, admin.token);
+			expect(logout.response).toEqual("Done");
+			expect(verify.error).toEqual("Invalid token.");
 		});
 	});
 });

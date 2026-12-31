@@ -54,6 +54,19 @@ export default class API {
 				await db.initialize();
 				Utils.db = db;
 
+				// Creates the admin account (or grants admin rights to an existing account) when the operator provides the admin credentials.
+				let adminPassword = process.env.CRYPTOSHARE_ADMIN_PASSWORD;
+				if(!Utils.empty(adminPassword)) {
+					let adminUsername = process.env.CRYPTOSHARE_ADMIN_USERNAME || "admin";
+
+					try {
+						await Utils.bootstrapAdmin(adminUsername, adminPassword as string);
+						console.log(Utils.console.reset, Utils.console.orange, `Admin account ready: ${adminUsername}`, Utils.console.reset);
+					} catch(error) {
+						console.log(Utils.console.reset, Utils.console.orange, `Admin bootstrap failed: ${error}`, Utils.console.reset);
+					}
+				}
+
 				console.log(Utils.console.magenta, `-----------------------------\n`, `Starting Server... (${new Date().toTimeString().split(" ")[0]})`, Utils.console.reset);
 
 				app.use(cors());
@@ -170,10 +183,9 @@ export default class API {
 				app.post("/adminAction", async (request, response) => {
 					try {
 						let userID = request.body.userID;
-						let username = request.body.username;
 						let token = request.body.token;
 						let action = request.body.action;
-						response.send(await Utils.processAdminAction(userID, username, token, action));
+						response.send(await Utils.processAdminAction(userID, token, action));
 					} catch(error) {
 						response.send({ error:error });
 					}

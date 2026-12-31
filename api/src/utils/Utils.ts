@@ -20,10 +20,17 @@ export default class Utils {
 	static publicKeyFile: string = path.join(this.dataFolder, "public.key");
 	static privateKeyFile: string = path.join(this.dataFolder, "private.key");
 
+	// Registration fails closed: the admin must explicitly enable it.
 	static defaultAdminSettings: any = {
 		stockAPIType: "internal",
-		userRegistration: "enabled"
+		userRegistration: "disabled"
 	};
+
+	// Usernames that can't be claimed through public sign-up.
+	static reservedUsernames: string[] = ["admin"];
+
+	// Tokens last 30 days.
+	static tokenLifetime: number = 2629746;
 
 	// Returns host's local IP address.
 	static getIP() {
@@ -56,12 +63,11 @@ export default class Utils {
 		}
 	}
 
-	// Verifies a login token.
+	// Verifies a login token against the sessions stored in the database.
 	static async verifyToken(userID: number, token: string) {
 		return new Promise((resolve, reject) => {
-			if(!this.verifyTokenTime(token)) {
-				this.db?.runQuery("DELETE FROM Login WHERE userID = ? AND loginToken = ?", [userID, token]);
-				reject("Expired token.");
+			if(typeof token !== "string" || this.empty(token) || this.empty(userID)) {
+				reject("Invalid token.");
 				return;
 			}
 
@@ -72,6 +78,12 @@ export default class Utils {
 				} else {
 					if(row === undefined) {
 						reject("Invalid token.");
+						return;
+					}
+
+					if(!this.verifySessionTime(row)) {
+						this.db?.runQuery("DELETE FROM Login WHERE loginID = ?", [row.loginID]);
+						reject("Expired token.");
 						return;
 					}
 
@@ -164,13 +176,17 @@ export default class Utils {
 		});
 	}
 
-	// Verifies that a token isn't expired.
-	static verifyTokenTime(token: string) {
+	// Verifies that a stored session (a row of the "Login" table) isn't expired.
+	static verifySessionTime(session: any) {
 		let now = Math.floor(new Date().getTime() / 1000);
-		let time = parseInt(token.split("-")[0]);
+		let time = Date.parse(`${session.loginDate}Z`.replace(" ", "T")) / 1000;
 
-		// Tokens last 30 days.
-		if(now - time > 2629746) {
+		// Sessions created before "loginDate" stored a full date only stored a time, so fall back to the creation timestamp of the server-generated token in the same row.
+		if(isNaN(time)) {
+			time = parseInt(String(session.loginToken).split("-")[0]);
+		}
+
+		if(isNaN(time) || now - time > this.tokenLifetime) {
 			return false;
 		}
 		return true;
@@ -216,7 +232,7 @@ export default class Utils {
 
 					if(valid) {
 						let token = await this.generateToken();
-						this.db?.runQuery("INSERT INTO Login (userID, loginToken, loginDate) VALUES (?, ?, TIME())", [row.userID, token]);
+						this.db?.runQuery("INSERT INTO Login (userID, loginToken, loginDate) VALUES (?, ?, DATETIME('now'))", [row.userID, token]);
 
 						try {
 							await this.db?.asyncDBGet("SELECT * FROM Budget WHERE userID = ?", [row.userID]);
@@ -258,78 +274,105 @@ export default class Utils {
 
 	// Logs the user out.
 	static async logout(userID: number, token: string) {
-		return new Promise(async (resolve, reject) => {
-			try {
-				if(!this.verifyTokenTime(token) || await this.verifyToken(userID, token)) {
-					this.db?.runQuery("DELETE FROM Login WHERE userID = ? AND loginToken = ?", [userID, token]);
-					resolve("Done");
-					return;
-				}
-			} catch(error) {
-				reject(error);
+		try {
+			await this.verifyToken(userID, token);
+		} catch(error) {
+			// An expired session has already been removed by "verifyToken".
+			if(error === "Expired token.") {
+				return "Done";
 			}
-		});
+			throw error;
+		}
+
+		await this.db?.asyncDBRun("DELETE FROM Login WHERE userID = ? AND loginToken = ?", [userID, token]);
+		return "Done";
 	}
 
 	// Logs the user out on all devices.
 	static async logoutEverywhere(userID: number, token: string) {
-		return new Promise(async (resolve, reject) => {
-			try {
-				if(!this.verifyTokenTime(token) || await this.verifyToken(userID, token)) {
-					this.db?.runQuery("DELETE FROM Login WHERE userID = ?", [userID]);
-					resolve("Done");
-					return;
-				}
-			} catch(error) {
-				reject(error);
-			}
-		});
+		await this.verifyToken(userID, token);
+		await this.db?.asyncDBRun("DELETE FROM Login WHERE userID = ?", [userID]);
+		return "Done";
+	}
+
+	// Determines whether a user has the stored admin flag.
+	static async isAdmin(userID: number) {
+		try {
+			let user: any = await this.db?.asyncDBGet("SELECT isAdmin FROM User WHERE userID = ?", [userID]);
+			return user?.isAdmin === 1;
+		} catch(error) {
+			return false;
+		}
 	}
 
 	// Performs an admin-only action.
-	static async processAdminAction(userID: number, username: string, token: string, action: string) {
-		return new Promise(async (resolve, reject) => {
-			try {
-				let valid: any = await this.verifyToken(userID, token);
+	static async processAdminAction(userID: number, token: string, action: string) {
+		await this.verifyToken(userID, token);
 
-				if(valid && JSON.parse(valid).username.toLowerCase() === "admin" && username.toLowerCase() === "admin") {
-					let current: any;
+		if(!(await this.isAdmin(userID))) {
+			throw "Unauthorized.";
+		}
 
-					switch(action) {
-						case "getSettings":
-							current = await this.getAdminSettings();
-							resolve(current);
-							break;
-						case "internalStockAPI":
-							current = await this.getAdminSettings();
-							current.stockAPIType = "internal";
-							writeFileSync(this.adminFile, JSON.stringify(current));
-							resolve(current);
-							break;
-						case "externalStockAPI":
-							current = await this.getAdminSettings();
-							current.stockAPIType = "external";
-							writeFileSync(this.adminFile, JSON.stringify(current));
-							resolve(current);
-							break;
-						case "enableRegistration":
-							current = await this.getAdminSettings();
-							current.userRegistration = "enabled";
-							writeFileSync(this.adminFile, JSON.stringify(current));
-							resolve(current);
-							break;
-						case "disableRegistration":
-							current = await this.getAdminSettings();
-							current.userRegistration = "disabled";
-							writeFileSync(this.adminFile, JSON.stringify(current));
-							resolve(current);
-							break;
-					}
-				}
-			} catch(error) {
-				reject(error);
+		let current: any = await this.getAdminSettings();
+
+		switch(action) {
+			case "getSettings":
+				return current;
+			case "internalStockAPI":
+				current.stockAPIType = "internal";
+				break;
+			case "externalStockAPI":
+				current.stockAPIType = "external";
+				break;
+			case "enableRegistration":
+				current.userRegistration = "enabled";
+				break;
+			case "disableRegistration":
+				current.userRegistration = "disabled";
+				break;
+			default:
+				throw "Unknown admin action.";
+		}
+
+		writeFileSync(this.adminFile, JSON.stringify(current));
+		return current;
+	}
+
+	// Creates the admin account, or grants admin rights to an existing account after checking its password. Run at startup when "CRYPTOSHARE_ADMIN_PASSWORD" is set.
+	static async bootstrapAdmin(username: string, password: string) {
+		if(!this.validUsername(username)) {
+			throw "Invalid admin username.";
+		}
+
+		if(this.empty(password)) {
+			throw "Admin password is empty.";
+		}
+
+		let existing: any;
+
+		try {
+			existing = await this.db?.asyncDBGet("SELECT * FROM User WHERE username = ? COLLATE NOCASE", [username]);
+		} catch(error: any) {
+			if(!String(error).includes("not found")) {
+				throw error;
 			}
-		});
+		}
+
+		if(existing) {
+			if(!(await bcrypt.compare(password, existing.password))) {
+				throw `User "${existing.username}" already exists and the admin password doesn't match it, so admin rights were not granted.`;
+			}
+
+			await this.db?.asyncDBRun("UPDATE User SET isAdmin = 1 WHERE userID = ?", [existing.userID]);
+			return existing.userID;
+		}
+
+		let key = CryptoFN.encryptAES(crypto.randomBytes(32).toString("base64"), password);
+		let hashedPassword = bcrypt.hashSync(password, 10);
+		await this.db?.asyncDBRun("INSERT INTO User (username, password, key, isAdmin) VALUES (?, ?, ?, 1)", [username, hashedPassword, key]);
+
+		let created: any = await this.db?.asyncDBGet("SELECT userID FROM User WHERE username = ?", [username]);
+		return created.userID;
 	}
 
 	// Returns admin settings.
@@ -354,6 +397,11 @@ export default class Utils {
 				}
 			});
 		});
+	}
+
+	// Determines whether a username is reserved and can't be registered publicly.
+	static reservedUsername(username: string) {
+		return typeof username === "string" && this.reservedUsernames.includes(username.toLowerCase());
 	}
 
 	// Validates a username.
