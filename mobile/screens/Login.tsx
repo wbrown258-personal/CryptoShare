@@ -346,12 +346,12 @@ export default function Login({ navigation }: any) {
 	}
 
 	// Re-wraps a key stored in the legacy format. Failure doesn't block login; it's retried on the next login.
-	async function migrateWrappedKey(requests: Requests, token: string, userID: any, password: string, key: string) {
+	async function migrateWrappedKey(requests: Requests, token: string, userID: any, password: string, key: string, previousKey: string) {
 		try {
 			let wrapped = await CryptoFN.wrapKey(key, password);
-			let result: any = await requests.updateUser(token, userID, password, wrapped);
+			let result: any = await requests.updateUser(token, userID, password, wrapped, previousKey);
 
-			if(result?.data?.updateUser !== "Done") {
+			if(result?.data?.updateUser !== "Done" && result?.data?.updateUser !== "Migration disabled") {
 				console.log("Couldn't migrate encryption key.", result);
 			}
 		} catch(error) {
@@ -386,7 +386,7 @@ export default function Login({ navigation }: any) {
 						let decrypted = await CryptoFN.unwrapKey(response.key, password);
 
 						if(CryptoFN.isLegacyWrappedKey(response.key)) {
-							await migrateWrappedKey(requests, response.token, response.userID, password, decrypted);
+							await migrateWrappedKey(requests, response.token, response.userID, password, decrypted, response.key);
 						}
 
 						response.key = decrypted;

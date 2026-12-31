@@ -100,20 +100,69 @@ export async function readUser({ token, userID }: any) {
 	});
 }
 
-// Updates a user's encryption key.
-export async function updateUser({ token, userID, key }: any) {
+// Updates a user's encryption key with password verification and optional compare-and-swap.
+export async function updateUser({ token, userID, password, key, previousKey }: any) {
 	try {
 		let valid = await Utils.verifyToken(userID, token);
 
-		if(valid) {
-			db.runQuery("UPDATE User SET key = ? WHERE userID = ?", [key, userID]);
-			return "Done";
-		} else {
+		if(!valid) {
 			return "Unauthorized";
 		}
+
+		if(typeof previousKey === "string" && previousKey.length > 0 && process.env.CRYPTOSHARE_ENABLE_KEY_WRAP_V2_MIGRATION !== "true") {
+			return "Migration disabled";
+		}
+
+		let keys: any = await Utils.checkKeys();
+		let decryptedPassword = await CryptoFN.decryptRSA(password, keys.privateKey);
+
+		let row: any = await new Promise((resolve, reject) => {
+			db.db?.get("SELECT * FROM User WHERE userID = ?", [userID], (error, userRow) => {
+				if(error) {
+					reject(error);
+				} else {
+					resolve(userRow);
+				}
+			});
+		});
+
+		if(!row) {
+			return "User not found.";
+		}
+
+		let passwordValid = await bcrypt.compare(decryptedPassword, row.password);
+		if(!passwordValid) {
+			return "Incorrect password.";
+		}
+
+		if(typeof previousKey === "string" && previousKey.length > 0) {
+			let changes: number = await new Promise((resolve, reject) => {
+				db.db?.run("UPDATE User SET key = ? WHERE userID = ? AND key = ?", [key, userID, previousKey], function(error) {
+					if(error) {
+						reject(error);
+					} else {
+						resolve(this.changes);
+					}
+				});
+			});
+
+			return changes === 1 ? "Done" : "Conflict";
+		}
+
+		await new Promise<void>((resolve, reject) => {
+			db.db?.run("UPDATE User SET key = ? WHERE userID = ?", [key, userID], (error) => {
+				if(error) {
+					reject(error);
+				} else {
+					resolve();
+				}
+			});
+		});
+
+		return "Done";
 	} catch(error) {
 		console.log(error);
-		return error;
+		return error instanceof Error ? error.message : error;
 	}
 }
 

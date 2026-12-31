@@ -1466,7 +1466,7 @@ export function fetchBudget() {
 			let budgetData = CryptoFN.decryptAES(encrypted, key);
 
 			if(!Utils.validJSON(budgetData)) {
-				resolve({});
+				reject(new Error("Couldn't decrypt saved budget data."));
 				return;
 			}
 

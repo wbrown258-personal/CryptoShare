@@ -45,11 +45,8 @@ class CryptoFN {
 	 */
 	static encryptRSA(plaintext, publicKey) {
 		return new Promise((resolve) => {
-			if(appPlatform === "app") {
-				forge = require("node-forge");
-			}
-
-			publicKey = forge.pki.publicKeyFromPem(publicKey);
+			let forgeLib = CryptoFN.getForge();
+			publicKey = forgeLib.pki.publicKeyFromPem(publicKey);
 			resolve(btoa(publicKey.encrypt(plaintext, "RSA-OAEP")));
 		});
 	}
@@ -61,11 +58,8 @@ class CryptoFN {
 	 */
 	static decryptRSA(ciphertext, privateKey) {
 		return new Promise((resolve) => {
-			if(appPlatform === "app") {
-				forge = require("node-forge");
-			}
-			
-			privateKey = forge.pki.privateKeyFromPem(privateKey);
+			let forgeLib = CryptoFN.getForge();
+			privateKey = forgeLib.pki.privateKeyFromPem(privateKey);
 			resolve(privateKey.decrypt(atob(ciphertext), "RSA-OAEP"));
 		});
 	}
@@ -240,11 +234,7 @@ class CryptoFN {
 	}
 
 	static getForge() {
-		if(appPlatform === "app") {
-			forge = require("node-forge");
-		}
-
-		return forge;
+		return typeof forge !== "undefined" ? forge : globalThis.forge;
 	}
 
 	static randomBytes(length) {

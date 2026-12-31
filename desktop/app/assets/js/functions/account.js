@@ -111,12 +111,12 @@ function finishLogout() {
 }
 
 // Re-wrap a key stored in the legacy format. Failure doesn't block login; it's retried on the next login.
-async function migrateWrappedKey(token, userID, password, key) {
+async function migrateWrappedKey(token, userID, password, key, previousKey) {
 	try {
 		let wrapped = await CryptoFN.wrapKey(key, password);
-		let result = await updateUser(token, userID, password, wrapped);
+		let result = await updateUser(token, userID, password, wrapped, previousKey);
 
-		if(result?.data?.updateUser !== "Done") {
+		if(result?.data?.updateUser !== "Done" && result?.data?.updateUser !== "Migration disabled") {
 			console.log("Couldn't migrate encryption key.", result);
 		}
 	} catch(error) {

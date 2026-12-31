@@ -44,7 +44,7 @@ buttonLoginAccount.addEventListener("click", async () => {
 				let decrypted = await CryptoFN.unwrapKey(result.key, inputLoginPassword.value);
 
 				if(CryptoFN.isLegacyWrappedKey(result.key)) {
-					await migrateWrappedKey(result.token, result.userID, inputLoginPassword.value, decrypted);
+					await migrateWrappedKey(result.token, result.userID, inputLoginPassword.value, decrypted, result.key);
 				}
 
 				result.key = decrypted;

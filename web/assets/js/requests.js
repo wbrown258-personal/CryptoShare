@@ -98,19 +98,20 @@ async function changePassword(userID, token, key, currentPassword, newPassword) 
 	return request("POST", urlAPI.replace("graphql", "changePassword"), body, null);
 }
 
-async function updateUser(token, userID, password, key) {
+async function updateUser(token, userID, password, key, previousKey) {
 	let publicKey = await getPublicKey();
 	let encryptedPassword = await CryptoFN.encryptRSA(password, publicKey);
 
 	let query = {
-		query: `mutation updateUser($token: String!, $userID: Int!, $password: String!, $key: String!) {
-			updateUser(token: $token, userID: $userID, password: $password, key: $key)
+		query: `mutation updateUser($token: String!, $userID: Int!, $password: String!, $key: String!, $previousKey: String) {
+			updateUser(token: $token, userID: $userID, password: $password, key: $key, previousKey: $previousKey)
 		}`,
 		variables: {
 			token: token,
 			userID: parseInt(userID),
 			password: encryptedPassword,
-			key: key
+			key: key,
+			previousKey: previousKey || null
 		}
 	};
 

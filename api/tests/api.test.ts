@@ -310,4 +310,57 @@ describe("API Testing", () => {
 			expect(logout.response).toEqual("Done");
 		});
 	});
+
+	describe("Key Wrap v2 CAS Migration Tests", () => {
+		let casUser: any;
+
+		async function callUpdateUser(password: string, key: string, previousKey?: string) {
+			const keyRes: any = await utils.request("GET", `http://localhost:${api.portAPI}/keyRSA`, null);
+			const CryptoFNServer = require("../src/utils/CryptoFN");
+			const encryptedPassword = await CryptoFNServer.encryptRSA(password, keyRes.publicKey);
+			return utils.request("POST", `http://localhost:${api.portAPI}/graphql`, {
+				query: `mutation updateUser($token: String!, $userID: Int!, $password: String!, $key: String!, $previousKey: String) {
+					updateUser(token: $token, userID: $userID, password: $password, key: $key, previousKey: $previousKey)
+				}`,
+				variables: {
+					token: casUser.token,
+					userID: casUser.userID,
+					password: encryptedPassword,
+					key,
+					previousKey: previousKey || null
+				}
+			});
+		}
+
+		beforeAll(async () => {
+			await requests.createAccount("CasUser", "pass1", "legacy-wrapped-v1");
+			casUser = await requests.login("CasUser", "pass1");
+		});
+
+		afterAll(() => {
+			delete process.env.CRYPTOSHARE_ENABLE_KEY_WRAP_V2_MIGRATION;
+		});
+
+		test("Stage 1: rejects v1->v2 migration while CRYPTOSHARE_ENABLE_KEY_WRAP_V2_MIGRATION is unset.", async () => {
+			delete process.env.CRYPTOSHARE_ENABLE_KEY_WRAP_V2_MIGRATION;
+			const res: any = await callUpdateUser("pass1", "v2:wrapped", "legacy-wrapped-v1");
+			expect(res.data.updateUser).toEqual("Migration disabled");
+		});
+
+		test("Stage 2: enforces password check and compare-and-swap on previousKey.", async () => {
+			process.env.CRYPTOSHARE_ENABLE_KEY_WRAP_V2_MIGRATION = "true";
+
+			const badPass: any = await callUpdateUser("wrongPass", "v2:wrapped", "legacy-wrapped-v1");
+			expect(badPass.data.updateUser).toEqual("Incorrect password.");
+
+			const stale: any = await callUpdateUser("pass1", "v2:wrapped", "different-old-key");
+			expect(stale.data.updateUser).toEqual("Conflict");
+
+			const ok: any = await callUpdateUser("pass1", "v2:wrapped", "legacy-wrapped-v1");
+			expect(ok.data.updateUser).toEqual("Done");
+
+			const replay: any = await callUpdateUser("pass1", "v2:wrapped-2", "legacy-wrapped-v1");
+			expect(replay.data.updateUser).toEqual("Conflict");
+		});
+	});
 });

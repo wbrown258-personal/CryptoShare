@@ -107,7 +107,7 @@ type Query {
 
 type Mutation {
 	createUser(username: String!, password: String!, key: String!): String
-	updateUser(token: String!, userID: Int!, password: String!, key: String!): String
+	updateUser(token: String!, userID: Int!, password: String!, key: String!, previousKey: String): String
 	deleteUser(token: String!, userID: Int!): String
 
 	createActivity(token: String!, userID: Int!, activityAssetID: String!, activityAssetSymbol: String!, activityAssetType: String!, activityDate: String!, activityType: String!, activityAssetAmount: String!, activityFee: String!, activityNotes: String!, activityExchange: String!, activityPair: String!, activityPrice: String!, activityFrom: String!, activityTo: String!): String
