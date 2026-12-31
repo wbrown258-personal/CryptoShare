@@ -4,7 +4,31 @@ This document will explain how to set up CryptoShare's API, and how to install t
 
 ### User Accounts
 
-Please note that you must create a user called "Admin" in order to access and modify admin settings (such as disabling user registration). Once you've created the "Admin" user, you can then create a new account with whatever name you want and disable user registration and only use the admin account to change server-side settings.
+Admin rights are a stored property of an account, not something you get by registering a particular username. The username `admin` is reserved and can't be registered through the app, and **user registration is disabled by default**, so a fresh server doesn't accept sign-ups until the admin turns registration on.
+
+#### Creating the Admin Account
+
+Set the `CRYPTOSHARE_ADMIN_PASSWORD` environment variable (and optionally `CRYPTOSHARE_ADMIN_USERNAME`, which defaults to `admin`) when you start the API:
+
+```
+CRYPTOSHARE_ADMIN_PASSWORD="choose-a-strong-password" npm start
+```
+
+With Docker Compose, add the variable to the service's `environment` section in `docker-compose.yml` and run `docker compose up -d`.
+
+For a new admin account, use up to 214 printable ASCII characters (unaccented letters, digits, spaces and symbols), since other characters reach the API differently from the web and mobile apps. An existing account is promoted whenever the password matches, whatever characters it uses.
+
+On startup, the API creates the admin account with that password. If an account with that username already exists, it's only given admin rights if the password matches its current password. The console shows `Admin account ready: <username>` on success, or `Admin bootstrap failed: <reason>` otherwise. Once the admin account exists, you can remove the variable and restart; the admin flag stays stored in the database.
+
+The web and desktop apps show admin settings based on the account's stored `isAdmin` flag, so custom usernames set via `CRYPTOSHARE_ADMIN_USERNAME` work in both apps. The mobile app does not have an admin settings UI.
+
+#### Onboarding Users
+
+Log in as the admin, go to "Settings", and click "Enable Registration". Once your friends and family have created their accounts, click "Disable Registration" again.
+
+#### Upgrading an Existing Server
+
+Existing databases gain the admin flag automatically on startup, but no existing account (including one named "admin") is made an admin by the upgrade. Start the API once with `CRYPTOSHARE_ADMIN_PASSWORD` set to the current password of your admin account to grant it admin rights. Your existing `data/adminSettings.txt` is kept as is, so check that registration is set the way you want.
 
 ### Stock API
 

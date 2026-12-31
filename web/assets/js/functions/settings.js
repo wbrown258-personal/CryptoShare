@@ -429,9 +429,9 @@ function syncSettings(update) {
 
 // Determines whether or not the user is the admin.
 async function adminCheck() {
-	let username = await appStorage.getItem("username");
+	let isAdmin = await appStorage.getItem("isAdmin");
 
-	if(!empty(username) && username.toLowerCase() === "admin") {
+	if(isAdmin === "true") {
 		buttonSettingsUserRegistration.classList.remove("hidden");
 		buttonSettingsStockAPIType.classList.remove("hidden");
 		buttonSettingsStockAPIType.parentElement.classList.add("block");

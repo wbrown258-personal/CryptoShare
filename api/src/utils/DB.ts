@@ -16,6 +16,7 @@ export default class DB {
 	// Creates the relevant tables.
 	async initialize() {
 		await this.createUserTable();
+		await this.migrateUserTable();
 		await this.createActivityTable();
 		await this.createHoldingTable();
 		await this.createCoinTable();
@@ -70,6 +71,20 @@ export default class DB {
 		});
 	}
 
+	// Promisifies the "run" method of the SQLite DB library.
+	asyncDBRun(sql: string, values: any[]) {
+		return new Promise((resolve, reject) => {
+			this.db?.run(sql, values, (error: any) => {
+				if(error) {
+					console.log(error);
+					reject(error);
+				} else {
+					resolve(null);
+				}
+			});
+		});
+	}
+
 	// Creates the "User" table.
 	async createUserTable() {
 		return new Promise((resolve, reject) => {
@@ -79,12 +94,38 @@ export default class DB {
 						userID INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
 						username VARCHAR(32) UNIQUE NOT NULL,
 						password BLOB NOT NULL,
-						key BLOB NOT NULL
+						key BLOB NOT NULL,
+						isAdmin INTEGER NOT NULL DEFAULT 0
 					);
 				`);
 
 				this.db?.run(statement, (result) => {
 					resolve(result);
+				});
+			});
+		});
+	}
+
+	// Adds the "isAdmin" column to "User" tables created before it existed. Existing accounts (including one named "admin") are not granted admin rights; that's done by the admin bootstrap at startup.
+	async migrateUserTable() {
+		return new Promise((resolve, reject) => {
+			this.db?.all("PRAGMA table_info(User)", (error: any, columns: any[]) => {
+				if(error) {
+					reject(error);
+					return;
+				}
+
+				if(columns.some((column: any) => column.name === "isAdmin")) {
+					resolve(null);
+					return;
+				}
+
+				this.db?.run("ALTER TABLE User ADD COLUMN isAdmin INTEGER NOT NULL DEFAULT 0", (error: any) => {
+					if(error) {
+						reject(error);
+					} else {
+						resolve(null);
+					}
 				});
 			});
 		});

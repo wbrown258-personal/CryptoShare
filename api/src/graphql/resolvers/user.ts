@@ -45,6 +45,10 @@ export async function createUser({ username, password, key }: any) {
 		if(settings.userRegistration === "enabled") {
 			return userExists({ username:username }).then(async (result) => {
 				if(result === "Not found.") {
+					if(Utils.reservedUsername(username)) {
+						return "That username is reserved.";
+					}
+
 					if(Utils.validUsername(username) && Utils.xssValid(username)) {
 						let keys: any = await Utils.checkKeys();
 						let decryptedPassword = await CryptoFN.decryptRSA(password, keys.privateKey);
