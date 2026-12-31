@@ -1,8 +1,8 @@
 const CryptoJS = require("react-native-crypto-js");
 const atob = require("atob");
 const btoa = require("btoa");
+const forge = require("node-forge");
 
-import { RSA } from "react-native-rsa-native";
 import Aes from "react-native-aes-crypto";
 
 /**
@@ -38,21 +38,15 @@ export default class CryptoFN {
 	}
 
 	/**
+	 * Encrypts with RSA-OAEP (SHA-1), matching the API and the web/desktop clients. The OAEP seed comes from the native secure RNG.
 	 * @param {string} plaintext - The string to encrypt.
 	 * @param {string} publicKey - The public RSA key to encrypt the data with.
 	 * @returns {Promise} - A Base64 encoded version of the ciphertext.
 	 */
-	static encryptRSA(plaintext, publicKey) {
-		return RSA.encrypt(plaintext, publicKey);
-	}
-
-	/**
-	 * @param {string} ciphertext - The string to decrypt.
-	 * @param {string} privateKey - The private RSA key to decrypt the data with.
-	 * @returns {Promise} - The plaintext.
-	 */
-	static decryptRSA(ciphertext, privateKey) {
-		return RSA.decrypt(ciphertext, privateKey);
+	static async encryptRSA(plaintext, publicKey) {
+		let key = forge.pki.publicKeyFromPem(publicKey);
+		let seed = forge.util.hexToBytes(await Aes.randomKey(forge.md.sha1.create().digestLength));
+		return btoa(key.encrypt(plaintext, "RSA-OAEP", { seed:seed }));
 	}
 
 	/**

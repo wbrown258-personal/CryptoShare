@@ -61,13 +61,12 @@ module.exports = class CryptoFN {
 	 * @returns {string} - The plaintext.
 	 */
 	static decryptRSA(ciphertext, privateKey) {
-		return new Promise((resolve) => {
-			privateKey = forge.pki.privateKeyFromPem(privateKey);
-			
+		return new Promise((resolve, reject) => {
 			try {
+				privateKey = forge.pki.privateKeyFromPem(privateKey);
 				resolve(privateKey.decrypt(atob(ciphertext), "RSA-OAEP"));
 			} catch(error) {
-				resolve(privateKey.decrypt(atob(ciphertext)));
+				reject(new Error("Decryption failed."));
 			}
 		});
 	}

@@ -9,6 +9,7 @@ import DB from "./DB";
 export default class Utils {
 	// Default: 3190.
 	static portAPI: number = 3190;
+	static loginError: string = "!Invalid username or password.!";
 	
 	// Default: 86400 (24 hours).
 	static marketRefetchTime: number = 86400;
@@ -208,7 +209,7 @@ export default class Utils {
 					reject();
 				} else {
 					if(row === undefined) {
-						reject("!User not found.!");
+						reject(this.loginError);
 						return;
 					}
 
@@ -249,7 +250,7 @@ export default class Utils {
 							settings: settings
 						}));
 					} else {
-						reject("!Incorrect password.!");
+						reject(this.loginError);
 					}
 				}
 			});

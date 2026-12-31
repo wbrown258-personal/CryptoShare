@@ -14,6 +14,7 @@ import resolvers from "../graphql/resolvers/resolvers";
 import DB from "./DB";
 import Utils from "./Utils";
 import express, { response } from "express";
+import rateLimit from "express-rate-limit";
 import addStockAPIRoutes from "./StockAPI";
 
 // A class for starting and stopping the GraphQL API and Socket.IO server.
@@ -103,7 +104,17 @@ export default class API {
 					}
 				});
 
-				app.post("/login", async (request, response) => {
+				const loginLimiter = rateLimit({
+					windowMs: 15 * 60 * 1000,
+					limit: 10,
+					standardHeaders: true,
+					legacyHeaders: false,
+					handler: (request, response) => {
+						response.status(429).send({ error:"!Too many login attempts. Please try again later.!" });
+					}
+				});
+
+				app.post("/login", loginLimiter, async (request, response) => {
 					try {
 						let keys: any = await Utils.checkKeys();
 
@@ -113,7 +124,7 @@ export default class API {
 
 						response.send(await Utils.login(username, password));
 					} catch(error) {
-						response.send({ error:error });
+						response.send({ error:Utils.loginError });
 					}
 				});
 
