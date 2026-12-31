@@ -355,9 +355,9 @@ export default class Utils {
 			throw "Admin password is empty.";
 		}
 
-		// Clients send passwords RSA-OAEP encrypted as single-byte strings, which limits them to printable ASCII and 214 characters with the server's 2048-bit key.
-		if(!/^[\x20-\x7E]{1,214}$/.test(password)) {
-			throw "Admin password must be 1-214 printable ASCII characters so the apps can send it.";
+		// Clients send passwords RSA-OAEP encrypted as single-byte strings, which limits them to printable Latin-1 characters and 214 characters with the server's 2048-bit key.
+		if(!/^[\x20-\x7E\xA0-\xFF]{1,214}$/.test(password)) {
+			throw "Admin password must be 1-214 printable Latin-1 characters (no emoji or other symbols) so the apps can send it.";
 		}
 
 		let existing: any;
