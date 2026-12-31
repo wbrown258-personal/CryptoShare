@@ -93,9 +93,9 @@ function htmlToText(html) {
 	return new DOMParser().parseFromString(String(html), "text/html").body.textContent || "";
 }
 
-// Determines if a value is a valid asset symbol (letters, numbers, dots, hyphens, carets and equals signs).
+// Determines if a value is a valid asset symbol (letters, numbers, dots, underscores, hyphens, carets and equals signs).
 function validAssetSymbol(value) {
-	return typeof value === "string" && /^[A-Za-z0-9.^=-]{1,32}$/.test(value);
+	return typeof value === "string" && /^[A-Za-z0-9._^=-]{1,128}$/.test(value);
 }
 
 // Determines if a value is a valid asset ID (letters, numbers, dots, underscores, hyphens, carets and equals signs).
@@ -108,9 +108,9 @@ function validNumber(value) {
 	return typeof value === "string" && value.trim() !== "" && isFinite(Number(value));
 }
 
-// Determines if a value is a parsable date made of digits, hyphens, slashes, colons, spaces, dots, "T", "Z" and "+".
+// Determines if a value is a parsable date made of letters, digits, hyphens, slashes, colons, commas, spaces, dots and "+".
 function validDate(value) {
-	return typeof value === "string" && /^[0-9TZ:.\/ +-]{1,40}$/.test(value) && !isNaN(Date.parse(value));
+	return typeof value === "string" && /^[A-Za-z0-9:.,\/ +-]{1,40}$/.test(value) && !isNaN(Date.parse(value));
 }
 
 // Determines if a record ID is valid (letters, numbers, hyphens and underscores).
