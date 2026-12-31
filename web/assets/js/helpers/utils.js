@@ -60,6 +60,133 @@ function stripHTMLCharacters(string) {
 	return string;
 }
 
+// Escapes HTML special characters so outside data can be safely interpolated into HTML strings and attributes.
+function escapeHTML(value) {
+	if(value === null || value === undefined) {
+		return "";
+	}
+
+	return String(value)
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}
+
+// Returns the URL only if it uses https:, otherwise an empty string.
+function safeImageURL(url) {
+	try {
+		let parsed = new URL(String(url));
+		return parsed.protocol === "https:" ? parsed.href : "";
+	} catch(error) {
+		return "";
+	}
+}
+
+// Returns the text content of an HTML string without rendering it or running any of its scripts.
+function htmlToText(html) {
+	if(empty(html)) {
+		return "";
+	}
+
+	return new DOMParser().parseFromString(String(html), "text/html").body.textContent || "";
+}
+
+// Determines if a value is a valid asset symbol (letters, numbers, dots, underscores, slashes, hyphens, carets and equals signs).
+function validAssetSymbol(value) {
+	return typeof value === "string" && /^[A-Za-z0-9._^=\/-]{1,128}$/.test(value);
+}
+
+// Determines if a value is a valid asset ID (letters, numbers, dots, underscores, hyphens, carets and equals signs).
+function validAssetID(value) {
+	return typeof value === "string" && /^[A-Za-z0-9._^=-]{1,128}$/.test(value);
+}
+
+// Determines if a value is a finite number.
+function validNumber(value) {
+	return typeof value === "string" && value.trim() !== "" && isFinite(Number(value));
+}
+
+// Determines if a value is a parsable date made of letters, digits, hyphens, slashes, colons, commas, spaces, dots and "+".
+function validDate(value) {
+	return typeof value === "string" && /^[A-Za-z0-9:.,\/ +-]{1,40}$/.test(value) && !isNaN(Date.parse(value));
+}
+
+// Determines if a record ID is valid (letters, numbers, hyphens and underscores).
+function validRecordID(value) {
+	return typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+}
+
+// Parses RFC 4180 CSV text into an array of rows (each an array of string fields).
+function parseCSV(text) {
+	let rows = [];
+	let row = [];
+	let field = "";
+	let inQuotes = false;
+	let input = String(text ?? "");
+
+	for(let i = 0; i < input.length; i++) {
+		let char = input[i];
+
+		if(inQuotes) {
+			if(char === '"') {
+				if(input[i + 1] === '"') {
+					field += '"';
+					i++;
+				} else {
+					inQuotes = false;
+				}
+			} else {
+				field += char;
+			}
+		} else {
+			if(char === '"' && field.length === 0) {
+				inQuotes = true;
+			} else if(char === ",") {
+				row.push(field);
+				field = "";
+			} else if(char === "\r" || char === "\n") {
+				if(char === "\r" && input[i + 1] === "\n") {
+					i++;
+				}
+				row.push(field);
+				if(row.some(cell => cell.trim() !== "")) {
+					rows.push(row);
+				}
+				row = [];
+				field = "";
+			} else {
+				field += char;
+			}
+		}
+	}
+
+	if(inQuotes) {
+		throw new Error("Unclosed quote in CSV data.");
+	}
+
+	if(field.length > 0 || row.length > 0) {
+		row.push(field);
+		if(row.some(cell => cell.trim() !== "")) {
+			rows.push(row);
+		}
+	}
+
+	return rows;
+}
+
+// Formats an array of values as a single RFC 4180 CSV row.
+function formatCSVRow(fields) {
+	return fields.map(value => {
+		let str = value === null || value === undefined ? "" : String(value);
+		if(/[",\r\n]/.test(str)) {
+			return `"${str.replace(/"/g, '""')}"`;
+		}
+		return str;
+	}).join(",");
+}
+
 // Determines if a UNIX timestamp is older than 24 hours.
 function refetchRequired(time) {
 	let refetchTime = 86400;

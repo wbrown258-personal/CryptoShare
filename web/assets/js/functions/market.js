@@ -167,13 +167,13 @@ function createMarketListCryptoRows(marketData, page, currency) {
 
 			div.innerHTML = `
 				<div class="icon-wrapper audible-pop">
-					<img class="icon" src="${icon}" draggable="false" alt="${name} Icon">
+					<img class="icon" src="${escapeHTML(safeImageURL(icon))}" draggable="false" alt="${escapeHTML(name)} Icon">
 				</div>
 				<div class="info-wrapper audible-pop">
-					<span class="name">${name}</span>
+					<span class="name">${escapeHTML(name)}</span>
 					<div class="rank-container audible-pop">
 						<span class="rank">#${rank}</span>
-						<span class="symbol">${symbol.toUpperCase()}</span>
+						<span class="symbol">${escapeHTML(symbol.toUpperCase())}</span>
 					</div>
 					<div class="info-container">
 						<div class="top audible-pop">
@@ -213,9 +213,9 @@ function addMarketCryptoData(previousElement, info) {
 
 	div.innerHTML = `
 		<div class="info-container margin-bottom">
-			<span class="rank">Rank: #${info.rank}</span>
-			<span class="name">Name: ${info.name}</span>
-			<span class="symbol">Symbol: ${info.symbol.toUpperCase()}</span>
+			<span class="rank">Rank: #${escapeHTML(info.rank)}</span>
+			<span class="name">Name: ${escapeHTML(info.name)}</span>
+			<span class="symbol">Symbol: ${escapeHTML(info.symbol.toUpperCase())}</span>
 			<span class="price">Price: ${currencySymbols[info.currency] + separateThousands(info.price)}</span>
 			<span class="ath">ATH: ${currencySymbols[info.currency] + separateThousands(info.ath)}</span>
 			<span class="high-24h">24h High: ${currencySymbols[info.currency] + separateThousands(info.high24h)}</span>
@@ -238,8 +238,8 @@ function addMarketStockData(previousElement, info) {
 
 	div.innerHTML = `
 		<div class="info-container margin-bottom">
-			<span class="name">Name: ${info.shortName}</span>
-			<span class="symbol">Symbol: ${info.symbol.toUpperCase()}</span>
+			<span class="name">Name: ${escapeHTML(info.shortName)}</span>
+			<span class="symbol">Symbol: ${escapeHTML(info.symbol.toUpperCase())}</span>
 			<span class="price">Price: ${currencySymbols[info.currency] + separateThousands(info.price)}</span>
 			<span class="high-1y">1Y High: ${currencySymbols[info.currency] + separateThousands(info.high1y)}</span>
 			<span class="low-1y">1Y Low: ${currencySymbols[info.currency] + separateThousands(info.low1y)}</span>
@@ -281,7 +281,7 @@ async function showCryptoMarketData(info) {
 
 		let data = await cryptoAPI.getCoinData(info.coinID);
 
-		let popup = new Popup("full", "full", `${info.name} - ${info.symbol.toUpperCase()} - Market Data`, `<div class="chart-wrapper"></div><span>${empty(data?.description?.en) ? "No description found." : data?.description?.en}</span>`, { cancelText:"Dismiss", confirmText:"-", page:"market" });
+		let popup = new Popup("full", "full", `${info.name} - ${info.symbol.toUpperCase()} - Market Data`, `<div class="chart-wrapper"></div><span>${empty(data?.description?.en) ? "No description found." : escapeHTML(htmlToText(data?.description?.en))}</span>`, { cancelText:"Dismiss", confirmText:"-", page:"market" });
 
 		popup.show();
 

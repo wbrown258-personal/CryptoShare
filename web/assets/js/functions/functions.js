@@ -306,7 +306,7 @@ function showAssetMatches(referenceNode, list, marginBottom) {
 			let row = document.createElement("div");
 			row.setAttribute("class", "popup-list-row");
 			row.setAttribute("data-id", id);
-			row.innerHTML = `<span class="symbol">${symbol.toUpperCase()}</span><span class="id">${id}</span>`;
+			row.innerHTML = `<span class="symbol">${escapeHTML(symbol.toUpperCase())}</span><span class="id">${escapeHTML(id)}</span>`;
 
 			div.appendChild(row);
 		});
@@ -424,7 +424,7 @@ function errorNotification(description) {
 	if(!ignoredErrors.includes(description)) {
 		Notify.error({
 			title: "Error",
-			description: description,
+			description: escapeHTML(description),
 			duration: 5000,
 			background: "var(--accent-second)",
 			color: "var(--accent-contrast)"
@@ -435,8 +435,8 @@ function errorNotification(description) {
 // Shows a success notification.
 function successNotification(title, description) {
 	Notify.success({
-		title: title,
-		description: description,
+		title: escapeHTML(title),
+		description: escapeHTML(description),
 		duration: 5000,
 		background: "var(--accent-second)",
 		color: "var(--accent-contrast)"

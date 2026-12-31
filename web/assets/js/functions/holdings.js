@@ -309,13 +309,13 @@ function createHoldingsListRows(marketCryptoData, marketStocksData, sortedData, 
 
 				div.innerHTML = `
 					<div class="icon-wrapper audible-pop">
-						<img class="icon" src="${icon}" draggable="false" alt="${name} Icon">
+						<img class="icon" src="${escapeHTML(safeImageURL(icon))}" draggable="false" alt="${escapeHTML(name)} Icon">
 					</div>
 					<div class="info-wrapper audible-pop">
-						<span class="name">${name}</span>
+						<span class="name">${escapeHTML(name)}</span>
 						<div class="rank-container audible-pop">
-							<span class="rank">#${rank}</span>
-							<span class="symbol">${symbol.toUpperCase()}</span>
+							<span class="rank">#${escapeHTML(rank)}</span>
+							<span class="symbol">${escapeHTML(symbol.toUpperCase())}</span>
 						</div>
 						<div class="info-container">
 							<div class="top audible-pop">
@@ -323,7 +323,7 @@ function createHoldingsListRows(marketCryptoData, marketStocksData, sortedData, 
 								<span class="price">Price: ${currencySymbols[currency] + separateThousands(price)}</span>
 							</div>
 							<div class="bottom audible-pop">
-								<span class="amount">Amount: ${separateThousands(amount)}</span>
+								<span class="amount">Amount: ${escapeHTML(separateThousands(amount))}</span>
 								<span class="price-change">24h Change: ${priceChangeDay}%</span>
 							</div>
 						</div>
@@ -360,14 +360,14 @@ function createHoldingsListRows(marketCryptoData, marketStocksData, sortedData, 
 				div.innerHTML = `
 					<div class="icon-wrapper audible-pop">
 						<div class="icon-symbol-wrapper">
-							<span>${symbol}</span>
+							<span>${escapeHTML(symbol)}</span>
 						</div>
 					</div>
 					<div class="info-wrapper audible-pop">
-						<span class="name">${shortName}</span>
+						<span class="name">${escapeHTML(shortName)}</span>
 						<div class="rank-container audible-pop">
 							<span class="rank">-</span>
-							<span class="symbol">${symbol.toUpperCase()}</span>
+							<span class="symbol">${escapeHTML(symbol.toUpperCase())}</span>
 						</div>
 						<div class="info-container">
 							<div class="top audible-pop">
@@ -375,7 +375,7 @@ function createHoldingsListRows(marketCryptoData, marketStocksData, sortedData, 
 								<span class="price">Price: ${currencySymbols[currency] + separateThousands(price)}</span>
 							</div>
 							<div class="bottom audible-pop">
-								<span class="amount">Amount: ${separateThousands(amount)}</span>
+								<span class="amount">Amount: ${escapeHTML(separateThousands(amount))}</span>
 								<span class="price-change">24h Change: ${priceChangeDay}%</span>
 							</div>
 						</div>
@@ -438,7 +438,7 @@ function addHoldingListRowEvent(div, holdingID, holdingAssetID, holdingAssetSymb
 		try {
 			let html = `
 				<span class="popup-input-span">Amount</span>
-				<input id="popup-input-amount" type="number" placeholder="Amount..." value="${amount}" spellcheck="false" autocomplete="off">
+				<input id="popup-input-amount" type="number" placeholder="Amount..." value="${escapeHTML(amount)}" spellcheck="false" autocomplete="off">
 				<button class="action-button delete" id="popup-button-delete">Delete Asset</button>
 			`;
 			let popup = new Popup(300, "auto", `Update ${holdingAssetSymbol.toUpperCase()} Amount`, html, { confirmText:"Update", page:"holdings" });
@@ -493,7 +493,7 @@ function addHoldingPopupDeleteEvent(previousPopup, buttonDelete, holdingID, hold
 		let userID = await appStorage.getItem("userID");
 		let token = await appStorage.getItem("token");
 
-		let popup = new Popup(300, "auto", "Delete Asset", `<span>Are you sure you want to remove ${holdingAssetSymbol.toUpperCase()} from your portfolio?</span>`, { page:"holdings" });
+		let popup = new Popup(300, "auto", "Delete Asset", `<span>Are you sure you want to remove ${escapeHTML(holdingAssetSymbol.toUpperCase())} from your portfolio?</span>`, { page:"holdings" });
 		popup.show();
 		popup.updateHeight();
 
