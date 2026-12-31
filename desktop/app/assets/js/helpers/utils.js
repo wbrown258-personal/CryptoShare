@@ -60,6 +60,16 @@ function stripHTMLCharacters(string) {
 	return string;
 }
 
+// Escapes a value so it's rendered as text when used in HTML content or attributes.
+function escapeHTML(value) {
+	return String(value ?? "")
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}
+
 // Determines if a UNIX timestamp is older than 24 hours.
 function refetchRequired(time) {
 	let refetchTime = 86400;

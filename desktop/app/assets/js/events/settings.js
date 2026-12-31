@@ -863,7 +863,7 @@ buttonSettingsDataWatchlist.addEventListener("click", async () => {
 
 	Object.keys(watchlist).map(index => {
 		let row = document.createElement("div");
-		row.innerHTML = `<span>${watchlist[index]?.assetID} - ${watchlist[index]?.assetSymbol.toUpperCase()}</span>`;
+		row.innerHTML = `<span>${escapeHTML(watchlist[index]?.assetID)} - ${escapeHTML(watchlist[index]?.assetSymbol.toUpperCase())}</span>`;
 		row.addEventListener("click", () => {
 			popup.hide();
 
@@ -921,7 +921,7 @@ buttonSettingsDataHolding.addEventListener("click", async () => {
 
 	Object.keys(holdingsData).map(id => {
 		let row = document.createElement("div");
-		row.innerHTML = `<span>${id} - ${holdingsData[id]?.holdingAssetSymbol.toUpperCase()}</span>`;
+		row.innerHTML = `<span>${escapeHTML(id)} - ${escapeHTML(holdingsData[id]?.holdingAssetSymbol.toUpperCase())}</span>`;
 		row.addEventListener("click", () => {
 			popup.hide();
 
@@ -1016,7 +1016,7 @@ buttonSettingsDataActivity.addEventListener("click", async () => {
 
 	Object.keys(activities).map(id => {
 		let row = document.createElement("div");
-		row.innerHTML = `<span>${activities[id]?.activityAssetID} - ${activities[id]?.activityAssetSymbol.toUpperCase()} - ${activities[id]?.activityDate}</span>`;
+		row.innerHTML = `<span>${escapeHTML(activities[id]?.activityAssetID)} - ${escapeHTML(activities[id]?.activityAssetSymbol.toUpperCase())} - ${escapeHTML(activities[id]?.activityDate)}</span>`;
 		row.addEventListener("click", () => {
 			popup.hide();
 

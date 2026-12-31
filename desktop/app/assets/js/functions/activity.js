@@ -180,16 +180,16 @@ async function createActivityListRows(activityData) {
 				div.innerHTML = `
 					<div class="info-wrapper audible-pop">
 						<div class="asset-container audible-pop">
-							<span class="date">${date}</span>
-							<span class="symbol">${activity.activityAssetSymbol.toUpperCase()}</span>
-							<span class="type ${activity.activityType}">${capitalizeFirstLetter(activity.activityType)}</span>
+							<span class="date">${escapeHTML(date)}</span>
+							<span class="symbol">${escapeHTML(activity.activityAssetSymbol.toUpperCase())}</span>
+							<span class="type ${escapeHTML(activity.activityType)}">${escapeHTML(capitalizeFirstLetter(activity.activityType))}</span>
 						</div>
 						<div class="info-container">
 							${ !empty(activity.activityNotes) && activity.activityNotes !== "-" &&
-								`<span class="notes">${activity.activityNotes}</span>`
+								`<span class="notes">${escapeHTML(activity.activityNotes)}</span>`
 							}
-							<span class="amount">Amount: ${separateThousands(activity.activityAssetAmount)}</span>
-							<span class="hidden">${activity.activityAssetType}</span>
+							<span class="amount">Amount: ${escapeHTML(separateThousands(activity.activityAssetAmount))}</span>
+							<span class="hidden">${escapeHTML(activity.activityAssetType)}</span>
 						</div>
 					</div>
 				`;

@@ -15,14 +15,14 @@ function calculateStakingRewards(currency, symbol, amount, apy, price) {
 	let dailyValue = (parseFloat(yearlyValue) / 365).toFixed(3);
 
 	return `
-		If ${symbol.toUpperCase()} remains at its current price of ${currencySymbol + separateThousands(price)}:<br><br>
-		Yearly Amount: ${yearlyAmount} ${symbol.toUpperCase()}<br>
+		If ${escapeHTML(symbol.toUpperCase())} remains at its current price of ${currencySymbol + separateThousands(price)}:<br><br>
+		Yearly Amount: ${yearlyAmount} ${escapeHTML(symbol.toUpperCase())}<br>
 		Yearly Value: ${currencySymbol + separateThousands(yearlyValue)}<br><br>
-		Monthly Amount: ${monthlyAmount} ${symbol.toUpperCase()}<br>
+		Monthly Amount: ${monthlyAmount} ${escapeHTML(symbol.toUpperCase())}<br>
 		Monthly Value: ${currencySymbol + separateThousands(monthlyValue)}<br><br>
-		Weekly Amount: ${weeklyAmount} ${symbol.toUpperCase()}<br>
+		Weekly Amount: ${weeklyAmount} ${escapeHTML(symbol.toUpperCase())}<br>
 		Weekly Value: ${currencySymbol + separateThousands(weeklyValue)}<br><br>
-		Daily Amount: ${dailyAmount} ${symbol.toUpperCase()}<br>
+		Daily Amount: ${dailyAmount} ${escapeHTML(symbol.toUpperCase())}<br>
 		Daily Value: ${currencySymbol + separateThousands(dailyValue)}
 	`;
 }
@@ -45,14 +45,14 @@ function calculateMiningRewards(currency, symbol, price, equipmentCost, dailyAmo
 	let roi = equipmentCost / monthlyValue;
 
 	return `
-		If ${symbol.toUpperCase()} remains at its current price of ${currencySymbol + separateThousands(price)}:<br><br>
-		Yearly Amount: ${yearlyAmount} ${symbol.toUpperCase()}<br>
+		If ${escapeHTML(symbol.toUpperCase())} remains at its current price of ${currencySymbol + separateThousands(price)}:<br><br>
+		Yearly Amount: ${yearlyAmount} ${escapeHTML(symbol.toUpperCase())}<br>
 		Yearly Value: ${currencySymbol + separateThousands(yearlyValue)}<br><br>
-		Monthly Amount: ${monthlyAmount} ${symbol.toUpperCase()}<br>
+		Monthly Amount: ${monthlyAmount} ${escapeHTML(symbol.toUpperCase())}<br>
 		Monthly Value: ${currencySymbol + separateThousands(monthlyValue)}<br><br>
-		Weekly Amount: ${weeklyAmount} ${symbol.toUpperCase()}<br>
+		Weekly Amount: ${weeklyAmount} ${escapeHTML(symbol.toUpperCase())}<br>
 		Weekly Value: ${currencySymbol + separateThousands(weeklyValue)}<br><br>
-		Daily Amount: ${dailyAmount} ${symbol.toUpperCase()}<br>
+		Daily Amount: ${dailyAmount} ${escapeHTML(symbol.toUpperCase())}<br>
 		Daily Value: ${currencySymbol + separateThousands(dailyValue)}<br><br>
 		Your ROI (Return on Investment) would be ${roi.toFixed(2)} months.
 	`;
