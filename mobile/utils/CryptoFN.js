@@ -1,6 +1,5 @@
 const CryptoJS = require("react-native-crypto-js");
 const atob = require("atob");
-const btoa = require("btoa");
 const forge = require("node-forge");
 
 import Aes from "react-native-aes-crypto";
@@ -46,7 +45,7 @@ export default class CryptoFN {
 	static async encryptRSA(plaintext, publicKey) {
 		let key = forge.pki.publicKeyFromPem(publicKey);
 		let seed = forge.util.hexToBytes(await Aes.randomKey(forge.md.sha1.create().digestLength));
-		return btoa(key.encrypt(plaintext, "RSA-OAEP", { seed:seed }));
+		return forge.util.encode64(key.encrypt(plaintext, "RSA-OAEP", { seed:seed }));
 	}
 
 	/**
