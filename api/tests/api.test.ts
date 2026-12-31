@@ -105,9 +105,9 @@ describe("API Testing", () => {
 		});
 
 		test("Admin bootstrap refuses passwords the apps can't send.", async () => {
-			await expect(Utils.bootstrapAdmin("Boss", "pass\u0101")).rejects.toContain("printable Latin-1");
-			await expect(Utils.bootstrapAdmin("Boss", "pass\u{1F600}")).rejects.toContain("printable Latin-1");
-			await expect(Utils.bootstrapAdmin("Boss", "a".repeat(215))).rejects.toContain("printable Latin-1");
+			await expect(Utils.bootstrapAdmin("Boss", "pass\u00e9")).rejects.toContain("printable ASCII");
+			await expect(Utils.bootstrapAdmin("Boss", "pass\u{1F600}")).rejects.toContain("printable ASCII");
+			await expect(Utils.bootstrapAdmin("Boss", "a".repeat(215))).rejects.toContain("printable ASCII");
 		});
 
 		test("Admin can read and change admin settings.", async () => {

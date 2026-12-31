@@ -355,11 +355,6 @@ export default class Utils {
 			throw "Admin password is empty.";
 		}
 
-		// Clients send passwords RSA-OAEP encrypted as single-byte strings, which limits them to printable Latin-1 characters and 214 characters with the server's 2048-bit key.
-		if(!/^[\x20-\x7E\xA0-\xFF]{1,214}$/.test(password)) {
-			throw "Admin password must be 1-214 printable Latin-1 characters (no emoji or other symbols) so the apps can send it.";
-		}
-
 		let existing: any;
 
 		try {
@@ -377,6 +372,11 @@ export default class Utils {
 
 			await this.db?.asyncDBRun("UPDATE User SET isAdmin = 1 WHERE userID = ?", [existing.userID]);
 			return existing.userID;
+		}
+
+		// The web and desktop apps send passwords as Latin-1 bytes and the mobile app as UTF-8, and RSA-OAEP with the server's 2048-bit key fits 214 bytes, so only printable ASCII up to 214 characters signs in from every app.
+		if(!/^[\x20-\x7E]{1,214}$/.test(password)) {
+			throw "Admin password must be 1-214 printable ASCII characters so every app can sign in with it.";
 		}
 
 		let key = CryptoFN.encryptAccountKey(crypto.randomBytes(32).toString("base64"), password);

@@ -16,7 +16,7 @@ CRYPTOSHARE_ADMIN_PASSWORD="choose-a-strong-password" npm start
 
 With Docker Compose, add the variable to the service's `environment` section in `docker-compose.yml` and run `docker compose up -d`.
 
-Use up to 214 printable Latin-1 characters (letters including accented ones like `é`, digits, spaces and common symbols; no emoji), since the apps can't send other passwords.
+For a new admin account, use up to 214 printable ASCII characters (unaccented letters, digits, spaces and symbols), since other characters reach the API differently from the web and mobile apps. An existing account is promoted whenever the password matches, whatever characters it uses.
 
 On startup, the API creates the admin account with that password. If an account with that username already exists, it's only given admin rights if the password matches its current password. The console shows `Admin account ready: <username>` on success, or `Admin bootstrap failed: <reason>` otherwise. Once the admin account exists, you can remove the variable and restart; the admin flag stays stored in the database.
 
