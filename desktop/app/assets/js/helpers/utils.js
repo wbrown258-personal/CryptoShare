@@ -158,6 +158,10 @@ function parseCSV(text) {
 		}
 	}
 
+	if(inQuotes) {
+		throw new Error("Unterminated quoted CSV field.");
+	}
+
 	if(field.length > 0 || row.length > 0) {
 		row.push(field);
 		if(row.some(cell => cell.trim() !== "")) {
