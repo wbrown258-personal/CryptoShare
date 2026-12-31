@@ -535,6 +535,10 @@ export default function Settings({ navigation }: any) {
 						let parts = rowsTransactions[i].map(part => part.trim());
 
 						try {
+							if(rowsTransactions[i].length !== rowsTransactions[0].length) {
+								throw new Error("Invalid column count.");
+							}
+
 							if((!Utils.empty(parts[0]) && !Utils.validRecordID(parts[0])) || !["earned", "spent"].includes(parts[1]) || (!Utils.empty(parts[2]) && !Utils.validDate(parts[2])) || !/^[A-Za-z0-9_-]{1,64}$/.test(parts[3]) || !Utils.validNumber(parts[4])) {
 								throw new Error("Invalid transaction data.");
 							}
@@ -574,6 +578,10 @@ export default function Settings({ navigation }: any) {
 						let parts = rowsWatchlist[i].map(part => part.trim());
 
 						try {
+							if(rowsWatchlist[i].length !== rowsWatchlist[0].length) {
+								throw new Error("Invalid column count.");
+							}
+
 							if((!Utils.empty(parts[0]) && !Utils.validRecordID(parts[0])) || !Utils.validAssetID(parts[1]) || !Utils.validAssetSymbol(parts[2]) || !["crypto", "stock"].includes(parts[3])) {
 								throw new Error("Invalid watchlist data.");
 							}
@@ -607,6 +615,10 @@ export default function Settings({ navigation }: any) {
 						let parts = rowsHoldings[i].map(part => part.trim());
 
 						try {
+							if(rowsHoldings[i].length !== rowsHoldings[0].length) {
+								throw new Error("Invalid column count.");
+							}
+
 							if((!Utils.empty(parts[0]) && !Utils.validRecordID(parts[0])) || !Utils.validAssetID(parts[1]) || !Utils.validAssetSymbol(parts[2]) || !Utils.validNumber(parts[3]) || !["crypto", "stock"].includes(parts[4])) {
 								throw new Error("Invalid holding data.");
 							}
@@ -647,6 +659,10 @@ export default function Settings({ navigation }: any) {
 						let parts = rowsActivities[i].map(part => part.trim());
 
 						try {
+							if(rowsActivities[i].length !== rowsActivities[0].length) {
+								throw new Error("Invalid column count.");
+							}
+
 							let optionalNumber = (value: any) => Utils.empty(value) || value === "-" || Utils.validNumber(value);
 
 							if((!Utils.empty(parts[0]) && !Utils.validRecordID(parts[0])) || (!Utils.empty(parts[1]) && !Utils.validRecordID(parts[1])) || !Utils.validAssetID(parts[2]) || !Utils.validAssetSymbol(parts[3]) || !["crypto", "stock"].includes(parts[4]) || !Utils.validDate(parts[5]) || !["buy", "sell", "transfer"].includes(parts[6]) || !Utils.validNumber(parts[7]) || !optionalNumber(parts[8]) || !optionalNumber(parts[12])) {

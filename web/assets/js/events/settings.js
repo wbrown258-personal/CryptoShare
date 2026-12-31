@@ -527,6 +527,10 @@ buttonSettingsImportTransactions.addEventListener("click", async () => {
 			let parts = rows[i].map(part => part.trim());
 
 			try {
+				if(rows[i].length !== rows[0].length) {
+					throw new Error("Invalid column count.");
+				}
+
 				if((!empty(parts[0]) && !validRecordID(parts[0])) || !["earned", "spent"].includes(parts[1]) || (!empty(parts[2]) && !validDate(parts[2])) || !/^[A-Za-z0-9_-]{1,64}$/.test(parts[3]) || !validNumber(parts[4])) {
 					throw new Error("Invalid transaction data.");
 				}
@@ -587,6 +591,10 @@ buttonSettingsImportWatchlist.addEventListener("click", async () => {
 			let parts = rows[i].map(part => part.trim());
 
 			try {
+				if(rows[i].length !== rows[0].length) {
+					throw new Error("Invalid column count.");
+				}
+
 				if((!empty(parts[0]) && !validRecordID(parts[0])) || !validAssetID(parts[1]) || !validAssetSymbol(parts[2]) || !["crypto", "stock"].includes(parts[3])) {
 					throw new Error("Invalid watchlist data.");
 				}
@@ -641,6 +649,10 @@ buttonSettingsImportHoldings.addEventListener("click", async () => {
 			let parts = rows[i].map(part => part.trim());
 
 			try {
+				if(rows[i].length !== rows[0].length) {
+					throw new Error("Invalid column count.");
+				}
+
 				if((!empty(parts[0]) && !validRecordID(parts[0])) || !validAssetID(parts[1]) || !validAssetSymbol(parts[2]) || !validNumber(parts[3]) || !["crypto", "stock"].includes(parts[4])) {
 					throw new Error("Invalid holding data.");
 				}
@@ -702,6 +714,10 @@ buttonSettingsImportActivities.addEventListener("click", async () => {
 			let parts = rows[i].map(part => part.trim());
 
 			try {
+				if(rows[i].length !== rows[0].length) {
+					throw new Error("Invalid column count.");
+				}
+
 				let optionalNumber = value => empty(value) || value === "-" || validNumber(value);
 
 				if((!empty(parts[0]) && !validRecordID(parts[0])) || (!empty(parts[1]) && !validRecordID(parts[1])) || !validAssetID(parts[2]) || !validAssetSymbol(parts[3]) || !["crypto", "stock"].includes(parts[4]) || !validDate(parts[5]) || !["buy", "sell", "transfer"].includes(parts[6]) || !validNumber(parts[7]) || !optionalNumber(parts[8]) || !optionalNumber(parts[12])) {
