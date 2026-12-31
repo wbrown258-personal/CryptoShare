@@ -306,7 +306,7 @@ function showAssetMatches(referenceNode, list, marginBottom) {
 			let row = document.createElement("div");
 			row.setAttribute("class", "popup-list-row");
 			row.setAttribute("data-id", id);
-			row.innerHTML = `<span class="symbol">${symbol.toUpperCase()}</span><span class="id">${id}</span>`;
+			row.innerHTML = `<span class="symbol">${escapeHTML(symbol.toUpperCase())}</span><span class="id">${escapeHTML(id)}</span>`;
 
 			div.appendChild(row);
 		});

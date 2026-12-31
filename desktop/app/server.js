@@ -13,10 +13,19 @@ const ElectronStore = require("electron-store");
 
 const store = new ElectronStore();
 
+const appOrigin = "http://127.0.0.1:" + localPort;
+
+// Only the app's own page may use the storage and window IPC channels.
+function trustedSender(event) {
+	try {
+		return new URL(event.senderFrame.url).origin === appOrigin;
+	} catch(error) {
+		return false;
+	}
+}
+
 app.requestSingleInstanceLock();
 app.name = "CryptoShare";
-
-process.env["ELECTRON_DISABLE_SECURITY_WARNINGS"] = "true";
 
 app.on("ready", function() {
 	const debugMode = false;
@@ -46,8 +55,20 @@ app.on("ready", function() {
 		x: 80,
 		y: 80,
 		webPreferences: {
-			nodeIntegration: true,
-			contextIsolation: false
+			nodeIntegration: false,
+			contextIsolation: true,
+			sandbox: true,
+			preload: path.join(__dirname, "preload.js")
+		}
+	});
+
+	localWindow.webContents.setWindowOpenHandler(() => {
+		return { action:"deny" };
+	});
+
+	localWindow.webContents.on("will-navigate", (event, url) => {
+		if(!url.startsWith(appOrigin + "/")) {
+			event.preventDefault();
 		}
 	});
 
@@ -77,36 +98,49 @@ app.on("ready", function() {
 	localExpress.set("view engine", "ejs");
 	localExpress.use("/assets", express.static(path.join(__dirname, "assets")));
 
-	localWindow.loadURL("http://127.0.0.1:" + localPort);
+	localWindow.loadURL(appOrigin);
 
 	if(debugMode) {
 		localWindow.webContents.openDevTools();
 	}
 
 	localExpress.get("/", (req, res) => {
+		res.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; font-src 'self' data:; connect-src 'self' http: https: ws: wss:; worker-src 'self' blob:");
 		res.render("index");
 	});
 
 	ipcMain.handle("getItem", (event, args) => {
+		if(!trustedSender(event) || typeof args?.key !== "string") {
+			return null;
+		}
+
 		return store.get(args.key);
 	});
 
-	ipcMain.handle("getAll", (event, args) => {
-		return { ...store.store };
-	});
-
 	ipcMain.handle("setItem", (event, args) => {
+		if(!trustedSender(event) || typeof args?.key !== "string") {
+			return null;
+		}
+
 		store.set(args.key, args.value);
 		return store.get(args.key);
 	});
 
 	ipcMain.handle("removeItem", (event, args) => {
+		if(!trustedSender(event) || typeof args?.key !== "string") {
+			return null;
+		}
+
 		store.delete(args.key);
 		return store.get(args.key);
 	});
 
-	ipcMain.on("set-window-state", (error, req) => {
-		let state = req.toString();
+	ipcMain.on("set-window-state", (event, req) => {
+		if(!trustedSender(event)) {
+			return;
+		}
+
+		let state = String(req);
 		switch(state) {
 			case "closed":
 				(process.platform === "darwin") ? app.hide() : app.quit();

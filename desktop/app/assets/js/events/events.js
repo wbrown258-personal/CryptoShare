@@ -1,21 +1,21 @@
 // Close window (desktop app only).
 buttonWindowClose.addEventListener("click", () => {
-	if(!empty(ipcRenderer)) {
-		ipcRenderer.send("set-window-state", "closed");
+	if(!empty(desktopBridge)) {
+		desktopBridge.setWindowState("closed");
 	}
 });
 
 // Minimize window (desktop app only).
 buttonWindowMinimize.addEventListener("click", () => {
-	if(!empty(ipcRenderer)) {
-		ipcRenderer.send("set-window-state", "minimized");
+	if(!empty(desktopBridge)) {
+		desktopBridge.setWindowState("minimized");
 	}
 });
 
 // Maximize window (desktop app only).
 buttonWindowMaximize.addEventListener("click", () => {
-	if(!empty(ipcRenderer)) {
-		ipcRenderer.send("set-window-state", "maximized");
+	if(!empty(desktopBridge)) {
+		desktopBridge.setWindowState("maximized");
 	}
 });
 

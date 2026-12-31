@@ -1,24 +1,10 @@
 // The app's platform ("web" or "app") depends on the ID of the document element.
 const appPlatform = document.documentElement.id;
 
-// In order to have the same codebase across the web and desktop app, there are a few empty variables that are only given a value when the app platform is set to "app".
-let electron = null;
-let ipcRenderer = null;
+// On the desktop app, the preload script exposes a small API for storage and window controls. It's null on the web app.
+const desktopBridge = (appPlatform === "app" && window.cryptoShareDesktop) ? window.cryptoShareDesktop : null;
 
-if(appPlatform !== "app" && typeof require === "undefined") {
-	var require = () => { 
-		return "";
-	};
-}
-
-if(appPlatform === "app") {
-	var sha256 = require("sha256");
-	window.$ = window.jQuery = require("jquery");
-	electron = require("electron");
-	ipcRenderer = electron.ipcRenderer;
-}
-
-// On the desktop app, localStorage doesn't persist. Instead of using an if statement every time localStorage is used (or "electron-store" accessed through the "ipcRenderer" on the desktop app), an object called "appStorage" is used as a drop-in replacement for localStorage that takes care of everything.
+// On the desktop app, localStorage doesn't persist. Instead of using an if statement every time localStorage is used (or "electron-store" accessed through the desktop bridge), an object called "appStorage" is used as a drop-in replacement for localStorage that takes care of everything.
 const appStorage = {
 	setItem(key, value) {
 		return new Promise(async (resolve, reject) => {
@@ -27,7 +13,7 @@ const appStorage = {
 					localStorage.setItem(key, value);
 					resolve();
 				} else {
-					ipcRenderer.invoke("setItem", { key:key, value:value }).then((response) => {
+					desktopBridge.setItem(key, value).then((response) => {
 						resolve(response);
 					}).catch(error => {
 						reject(error);
@@ -46,26 +32,7 @@ const appStorage = {
 					let data = localStorage.getItem(key) || "";
 					resolve(data);
 				} else {
-					ipcRenderer.invoke("getItem", { key:key }).then((response) => {
-						resolve(response);
-					}).catch(error => {
-						reject(error);
-					});
-				}
-			} catch(error) {
-				reject(error);
-			}
-		});
-	},
-
-	getAll() {
-		return new Promise(async (resolve, reject) => {
-			try {
-				if(appPlatform === "web" || appBypass()) {
-					let data = { ...localStorage };
-					resolve(data);
-				} else {
-					ipcRenderer.invoke("getAll").then((response) => {
+					desktopBridge.getItem(key).then((response) => {
 						resolve(response);
 					}).catch(error => {
 						reject(error);
@@ -84,7 +51,7 @@ const appStorage = {
 					localStorage.removeItem(key);
 					resolve();
 				} else {
-					ipcRenderer.invoke("removeItem", { key:key }).then((response) => {
+					desktopBridge.removeItem(key).then((response) => {
 						resolve(response);
 					}).catch(error => {
 						reject(error);
