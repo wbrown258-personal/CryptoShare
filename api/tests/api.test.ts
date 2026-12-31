@@ -8,6 +8,8 @@ import path from "path";
 import { requests, cryptoAPI } from "./requests";
 import Utils from "../src/utils/Utils";
 
+const CryptoJS = require("crypto-js");
+
 let api: API;
 let socket: Socket;
 
@@ -95,6 +97,16 @@ describe("API Testing", () => {
 			admin = await requests.login(adminUsername, adminPassword);
 			expect(admin.userID).toEqual(1);
 			expect(admin.username).toEqual(adminUsername);
+		});
+
+		test("Bootstrapped admin key decrypts the way the apps decrypt it.", async () => {
+			let decrypted = CryptoJS.AES.decrypt(admin.key, adminPassword).toString(CryptoJS.enc.Utf8);
+			expect(Buffer.from(decrypted, "base64").length).toEqual(32);
+		});
+
+		test("Admin bootstrap refuses passwords the apps can't send.", async () => {
+			await expect(Utils.bootstrapAdmin("Boss", "pass\u00e9")).rejects.toContain("printable ASCII");
+			await expect(Utils.bootstrapAdmin("Boss", "a".repeat(215))).rejects.toContain("printable ASCII");
 		});
 
 		test("Admin can read and change admin settings.", async () => {

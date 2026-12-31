@@ -30,6 +30,16 @@ module.exports = class CryptoFN {
 	}
 
 	/**
+	 * Encrypts an account key with the password the same way the web, desktop and mobile clients do (CryptoJS defaults), so they can decrypt it on login.
+	 * @param {string} key - The account's AES key.
+	 * @param {string} password - The account password.
+	 * @returns {string} - The ciphertext.
+	 */
+	static encryptAccountKey(key, password) {
+		return CryptoJS.AES.encrypt(key, password).toString();
+	}
+
+	/**
 	 * @param {string} ciphertext - The string to decrypt.
 	 * @param {string} password - The decryption password.
 	 * @returns {string} - The plaintext.
