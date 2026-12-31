@@ -167,7 +167,7 @@ function createMarketListCryptoRows(marketData, page, currency) {
 
 			div.innerHTML = `
 				<div class="icon-wrapper audible-pop">
-					<img class="icon" src="${escapeHTML(icon)}" draggable="false" alt="${escapeHTML(name)} Icon">
+					<img class="icon" src="${escapeHTML(safeImageURL(icon))}" draggable="false" alt="${escapeHTML(name)} Icon">
 				</div>
 				<div class="info-wrapper audible-pop">
 					<span class="name">${escapeHTML(name)}</span>
@@ -281,7 +281,7 @@ async function showCryptoMarketData(info) {
 
 		let data = await cryptoAPI.getCoinData(info.coinID);
 
-		let popup = new Popup("full", "full", `${info.name} - ${info.symbol.toUpperCase()} - Market Data`, `<div class="chart-wrapper"></div><span>${escapeHTML(empty(data?.description?.en) ? "No description found." : data?.description?.en)}</span>`, { cancelText:"Dismiss", confirmText:"-", page:"market" });
+		let popup = new Popup("full", "full", `${info.name} - ${info.symbol.toUpperCase()} - Market Data`, `<div class="chart-wrapper"></div><span>${empty(data?.description?.en) ? "No description found." : escapeHTML(htmlToText(data?.description?.en))}</span>`, { cancelText:"Dismiss", confirmText:"-", page:"market" });
 
 		popup.show();
 
