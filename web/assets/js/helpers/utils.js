@@ -93,9 +93,9 @@ function htmlToText(html) {
 	return new DOMParser().parseFromString(String(html), "text/html").body.textContent || "";
 }
 
-// Determines if a value is a valid asset symbol (letters, numbers, dots, underscores, hyphens, carets and equals signs).
+// Determines if a value is a valid asset symbol (letters, numbers, dots, underscores, slashes, hyphens, carets and equals signs).
 function validAssetSymbol(value) {
-	return typeof value === "string" && /^[A-Za-z0-9._^=-]{1,128}$/.test(value);
+	return typeof value === "string" && /^[A-Za-z0-9._^=\/-]{1,128}$/.test(value);
 }
 
 // Determines if a value is a valid asset ID (letters, numbers, dots, underscores, hyphens, carets and equals signs).
@@ -160,6 +160,10 @@ function parseCSV(text) {
 				field += char;
 			}
 		}
+	}
+
+	if(inQuotes) {
+		throw new Error("Unclosed quote in CSV data.");
 	}
 
 	if(field.length > 0 || row.length > 0) {

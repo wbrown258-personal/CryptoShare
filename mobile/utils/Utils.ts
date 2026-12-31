@@ -570,7 +570,7 @@ export default class Utils {
 	}
 
 	static validAssetSymbol(value: any) {
-		return typeof value === "string" && /^[A-Za-z0-9._^=-]{1,128}$/.test(value);
+		return typeof value === "string" && /^[A-Za-z0-9._^=\/-]{1,128}$/.test(value);
 	}
 
 	static validAssetID(value: any) {
@@ -630,6 +630,10 @@ export default class Utils {
 					field += char;
 				}
 			}
+		}
+
+		if(inQuotes) {
+			throw new Error("Unclosed quote in CSV data.");
 		}
 
 		if(field.length > 0 || row.length > 0) {
